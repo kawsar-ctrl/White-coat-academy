@@ -17,6 +17,16 @@ import { buildBio1StructuredJ } from './bio1StructuredJ';
 import { buildBio1StructuredK } from './bio1StructuredK';
 import { buildBio1StructuredL } from './bio1StructuredL';
 import { buildBio1StructuredM } from './bio1StructuredM';
+import { buildBio1StructuredN } from './bio1StructuredN';
+import { buildBio1StructuredO } from './bio1StructuredO';
+import { buildBio1StructuredP } from './bio1StructuredP';
+import { buildBio1StructuredQ } from './bio1StructuredQ';
+import { buildBio1StructuredR } from './bio1StructuredR';
+import { buildBio1StructuredS } from './bio1StructuredS';
+import { buildBio1StructuredT } from './bio1StructuredT';
+import { buildBio1StructuredU } from './bio1StructuredU';
+import { buildBio1StructuredV } from './bio1StructuredV';
+import { buildBio1StructuredW } from './bio1StructuredW';
 
 const ALL_BIO1_FACTS = [...BIO1_FACTS_PART1, ...BIO1_FACTS_PART2, ...BIO1_FACTS_PART3];
 
@@ -1915,20 +1925,31 @@ const RAW_BIO1_POOL: McqQuestion[] = [
   ...buildBio1StructuredK(),
   ...buildBio1StructuredL(),
   ...buildBio1StructuredM(),
+  ...buildBio1StructuredN(),
+  ...buildBio1StructuredO(),
+  ...buildBio1StructuredP(),
+  ...buildBio1StructuredQ(),
+  ...buildBio1StructuredR(),
+  ...buildBio1StructuredS(),
+  ...buildBio1StructuredT(),
+  ...buildBio1StructuredU(),
+  ...buildBio1StructuredV(),
+  ...buildBio1StructuredW(),
 ];
 
 const DEDUPED_BIO1: McqQuestion[] = [];
 const seenBio1Text = new Set<string>();
 
 for (const q of RAW_BIO1_POOL) {
+  if (q.options.some((o) => o.includes('বিকল্প-'))) continue;
   const key = q.question.trim();
   if (seenBio1Text.has(key)) continue;
   seenBio1Text.add(key);
   DEDUPED_BIO1.push({
     ...q,
-    id: `bio1_q_${String(DEDUPED_BIO1.length + 1).padStart(4, '0')}`,
+    id: `bio1_q_${String(DEDUPED_BIO1.length + 1).padStart(5, '0')}`,
   });
-  if (DEDUPED_BIO1.length === 5000) break;
+  if (DEDUPED_BIO1.length === 10000) break;
 }
 
 export const BIO1_EXPANDED_QUESTIONS: McqQuestion[] = DEDUPED_BIO1;

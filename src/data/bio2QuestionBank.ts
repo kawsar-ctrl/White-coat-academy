@@ -25,6 +25,18 @@ import { buildBio2StructuredR } from './bio2StructuredR';
 import { buildBio2StructuredS } from './bio2StructuredS';
 import { buildBio2StructuredT } from './bio2StructuredT';
 import { buildBio2StructuredU } from './bio2StructuredU';
+import { buildBio2StructuredV } from './bio2StructuredV';
+import { buildBio2StructuredW } from './bio2StructuredW';
+import { buildBio2StructuredX } from './bio2StructuredX';
+import { buildBio2StructuredY } from './bio2StructuredY';
+import { buildBio2StructuredZ } from './bio2StructuredZ';
+import { buildBio2StructuredAA } from './bio2StructuredAA';
+import { buildBio2StructuredAB } from './bio2StructuredAB';
+import { buildBio2StructuredAC } from './bio2StructuredAC';
+import { buildBio2StructuredAD } from './bio2StructuredAD';
+import { buildBio2StructuredAE } from './bio2StructuredAE';
+import { buildBio2StructuredAF } from './bio2StructuredAF';
+import { buildBio2StructuredAG } from './bio2StructuredAG';
 
 const ALL_BIO2_FACTS = [...BIO2_FACTS_PART1, ...BIO2_FACTS_PART2, ...BIO2_FACTS_PART3];
 
@@ -136,20 +148,33 @@ const RAW_BIO2_POOL: McqQuestion[] = [
   ...buildBio2StructuredS(),
   ...buildBio2StructuredT(),
   ...buildBio2StructuredU(),
+  ...buildBio2StructuredV(),
+  ...buildBio2StructuredW(),
+  ...buildBio2StructuredX(),
+  ...buildBio2StructuredY(),
+  ...buildBio2StructuredZ(),
+  ...buildBio2StructuredAA(),
+  ...buildBio2StructuredAB(),
+  ...buildBio2StructuredAC(),
+  ...buildBio2StructuredAD(),
+  ...buildBio2StructuredAE(),
+  ...buildBio2StructuredAF(),
+  ...buildBio2StructuredAG(),
 ];
 
 const DEDUPED_BIO2: McqQuestion[] = [];
 const seenBio2Text = new Set<string>();
 
 for (const q of RAW_BIO2_POOL) {
+  if (q.options.some((o) => o.includes('বিকল্প-'))) continue;
   const key = q.question.trim();
   if (seenBio2Text.has(key)) continue;
   seenBio2Text.add(key);
   DEDUPED_BIO2.push({
     ...q,
-    id: `bio2_q_${String(DEDUPED_BIO2.length + 1).padStart(4, '0')}`,
+    id: `bio2_q_${String(DEDUPED_BIO2.length + 1).padStart(5, '0')}`,
   });
-  if (DEDUPED_BIO2.length === 5000) break;
+  if (DEDUPED_BIO2.length === 10000) break;
 }
 
 export const BIO2_EXPANDED_QUESTIONS: McqQuestion[] = DEDUPED_BIO2;
