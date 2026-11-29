@@ -11,11 +11,11 @@ import {
   X,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import heroDreamImg from '../assets/images/hero_white_coat_dream_1795542509912.jpg';
 import farhanaStoryImg from '../assets/images/story_mbbs_farhana_1795542509763.jpg';
 import tanvirStoryImg from '../assets/images/story_mbbs_tanvir_1795542510452.jpg';
 import nusratStoryImg from '../assets/images/story_mbbs_nusrat_1795542511441.jpg';
 import { BRAND_NAME, BrandLogo } from './BrandLogo';
+import { HeroSmartClassroomSlider } from './HeroSmartClassroomSlider';
 import { AppTab } from '../types/learning';
 import { ThemeMode } from '../hooks/useTheme';
 import { QUESTION_BANK } from '../data/questions';
@@ -299,7 +299,6 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [selectedStoryId, setSelectedStoryId] = useState<string>(SUCCESS_STORIES[0].id);
   const [activeGuidanceId, setActiveGuidanceId] = useState<GuidanceTab['id']>('routine');
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [failedPortraits, setFailedPortraits] = useState<Record<string, boolean>>({});
 
   const selectedStory =
@@ -533,29 +532,9 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                 </div>
               </div>
 
-              {/* Right Column: Dominant 16:9 Editorial Visual Carrier */}
+              {/* Right Column: Dominant 16:9 Medical Smart Classroom Slider (10 Slides) */}
               <div className="lg:col-span-6 flex">
-                <div className="relative w-full min-h-[260px] sm:min-h-[340px] lg:min-h-full rounded-2xl overflow-hidden border border-white/85 dark:border-white/15 bg-[#1D1336]">
-                  {heroImgFailed ? (
-                    <div className="w-full h-full min-h-[280px] flex flex-col items-center justify-center gap-3 p-8 bg-gradient-to-br from-[#2B1C54] via-[#1C123A] to-[#110B24] text-white text-center">
-                      <Stethoscope className="w-12 h-12 text-violet-300" />
-                      <p className="text-base font-semibold">সাদা অ্যাপ্রোন ও মেডিকেল লাইব্রেরি প্রস্তুতি</p>
-                    </div>
-                  ) : (
-                    <img
-                      src={heroDreamImg}
-                      alt="মেডিকেল কলেজের পাঠাগারে সাদা অ্যাপ্রোন ও স্টেথোস্কোপ পরে অধ্যয়নরত শিক্ষার্থী"
-                      referrerPolicy="no-referrer"
-                      onError={() => setHeroImgFailed(true)}
-                      className="w-full h-full object-cover object-center"
-                    />
-                  )}
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-5 sm:p-6">
-                    <p className="text-xs sm:text-sm text-white/95 font-medium leading-relaxed max-w-md">
-                      প্রতিটি অধ্যায়ের গভীর ধারণা, সময়নিষ্ঠ অনুশীলন এবং নিয়মিত আত্মমূল্যায়নই গড়ে তোলে আগামীর দক্ষ চিকিৎসক।
-                    </p>
-                  </div>
-                </div>
+                <HeroSmartClassroomSlider />
               </div>
             </div>
           </div>
