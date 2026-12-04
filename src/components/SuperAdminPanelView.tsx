@@ -460,7 +460,7 @@ export const SuperAdminPanelView: React.FC<SuperAdminPanelViewProps> = ({
           chapterId,
           topicName: topicName.trim() || selectedChapterObj?.nameBn || 'সাধারণ টপিক',
           titleBn: vidTitle.trim(),
-          instructorBn: vidInstructor.trim() || 'সুপার এডমিন',
+          instructorBn: vidInstructor.trim() || 'এডমিন',
           durationMin: Math.min(240, Math.max(1, Number(vidDuration) || 10)),
           videoUrl: vidUrl.trim(),
           boardSummaryBn: vidSummary.trim(),
@@ -707,7 +707,7 @@ export const SuperAdminPanelView: React.FC<SuperAdminPanelViewProps> = ({
           <div className="space-y-2 max-w-3xl">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
               <ShieldCheck className="w-4 h-4" />
-              সুপার এডমিন কন্টেন্ট ম্যানেজমেন্ট কনসোল
+              এডমিন ড্যাশবোর্ড · কন্টেন্ট ও ইউজার ম্যানেজমেন্ট কনসোল
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#1D1336] dark:text-[#F4F0FF]">
               টপিকভিত্তিক ইনফোগ্রাফ, ভিডিও, প্রশ্ন ও ওয়ার্কশীট ম্যানেজার
@@ -743,7 +743,7 @@ export const SuperAdminPanelView: React.FC<SuperAdminPanelViewProps> = ({
             <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-medium">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>
-                ক্লাউড সুপার এডমিন সক্রিয় ({user?.email}) · এখানে প্রকাশিত সব কন্টেন্ট সব শিক্ষার্থীর জন্য Firestore-এ সংরক্ষিত হচ্ছে।
+                ক্লাউড এডমিন সক্রিয় ({user?.email}) · এখানে প্রকাশিত সব কন্টেন্ট সব শিক্ষার্থীর জন্য Firestore-এ সংরক্ষিত হচ্ছে।
               </span>
             </div>
           ) : (
@@ -752,7 +752,7 @@ export const SuperAdminPanelView: React.FC<SuperAdminPanelViewProps> = ({
                 <Lock className="w-4 h-4 text-[#6D4ACF] dark:text-[#C4B5FD] shrink-0" />
                 {user && (
                   <span>
-                    বর্তমান অ্যাকাউন্ট ({user.email}) সুপার এডমিন হিসেবে অনুমোদিত নয়।
+                    বর্তমান অ্যাকাউন্ট ({user.email}) এডমিন হিসেবে অনুমোদিত নয়।
                   </span>
                 )}
               </div>

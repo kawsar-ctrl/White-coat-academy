@@ -637,7 +637,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {resolvedAccess.hasFullAccess ? (
                 <p className="text-xs text-[#554578] dark:text-[#B6ABD6]">
                   {resolvedAccess.tier === 'admin'
-                    ? 'সুপার এডমিন অ্যাকাউন্ট হিসেবে আপনার জন্য প্ল্যাটফর্মের সকল ফিচার ও প্রশ্ন ব্যাংক আনলিমিটেড খোলা রয়েছে।'
+                    ? 'এডমিন অ্যাকাউন্ট হিসেবে আপনার জন্য প্ল্যাটফর্মের সকল ফিচার ও প্রশ্ন ব্যাংক আনলিমিটেড খোলা রয়েছে।'
                     : resolvedAccess.tier === 'lifetime_vip'
                       ? 'লাইফটাইম VIP প্রো এক্সেস সক্রিয় — সকল প্রশ্ন, মডেল টেস্ট ও ওয়ার্কশীট আনলিমিটেড।'
                       : `আপনার বার্ষিক প্রো এনরোলমেন্ট সক্রিয় আছে (আরও ${toBnDigits(resolvedAccess.daysLeft)} দিন বাকি)।`}

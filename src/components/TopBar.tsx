@@ -16,6 +16,7 @@ interface TopBarProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   resolvedAccess?: ResolvedUserAccess;
+  isCloudSuperAdmin?: boolean;
   onOpenEnrollModal?: () => void;
   onBackToLanding?: () => void;
 }
@@ -29,7 +30,6 @@ const NAV_ITEMS: { id: AppTab; label: string }[] = [
   { id: 'medical_model', label: 'মডেল টেস্ট' },
   { id: 'visual', label: 'ভিজ্যুয়াল' },
   { id: 'worksheets', label: 'ওয়ার্কশীট' },
-  { id: 'admin', label: 'সুপার এডমিন' },
 ];
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -43,6 +43,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   theme,
   onToggleTheme,
   resolvedAccess,
+  isCloudSuperAdmin = false,
   onOpenEnrollModal,
   onBackToLanding,
 }) => {
@@ -50,6 +51,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   const [avatarFailed, setAvatarFailed] = useState(false);
   const resolvedAvatar = (profilePhotoUrl || user?.photoURL || '').trim();
   const isDark = theme === 'dark';
+  const visibleNavItems = isCloudSuperAdmin
+    ? [...NAV_ITEMS, { id: 'admin' as AppTab, label: 'এডমিন ড্যাশবোর্ড' }]
+    : NAV_ITEMS;
 
   const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
   const toBn = (n: number) => String(n).replace(/\d/g, (d) => bnDigits[Number(d)] ?? d);
@@ -99,7 +103,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               হোম
             </button>
           )}
-          {NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
               <button
@@ -217,7 +221,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               হোম (ল্যান্ডিং পেজ)
             </button>
           )}
-          {NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
               <button

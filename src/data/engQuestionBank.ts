@@ -18,6 +18,14 @@ import { buildEngStructuredL } from './engStructuredL';
 import { buildEngStructuredM } from './engStructuredM';
 import { buildEngStructuredN } from './engStructuredN';
 import { buildEngStructuredO } from './engStructuredO';
+import { buildEngStructuredP } from './engStructuredP';
+import { buildEngStructuredQ } from './engStructuredQ';
+import { buildEngStructuredR } from './engStructuredR';
+import { buildEngStructuredS } from './engStructuredS';
+import { buildEngStructuredT } from './engStructuredT';
+import { buildEngStructuredU } from './engStructuredU';
+import { buildEngStructuredV } from './engStructuredV';
+import { buildEngStructuredW } from './engStructuredW';
 
 const ALL_ENG_FACTS = [...ENG_FACTS_PART1, ...ENG_FACTS_PART2, ...ENG_FACTS_PART3];
 
@@ -131,11 +139,20 @@ const RAW_ENG_POOL: McqQuestion[] = [
   ...buildEngStructuredM(),
   ...buildEngStructuredN(),
   ...buildEngStructuredO(),
+  ...buildEngStructuredP(),
+  ...buildEngStructuredQ(),
+  ...buildEngStructuredR(),
+  ...buildEngStructuredS(),
+  ...buildEngStructuredT(),
+  ...buildEngStructuredU(),
+  ...buildEngStructuredV(),
+  ...buildEngStructuredW(),
 ];
 
 const seenEngText = new Set<string>();
 const DEDUPED_ENG: McqQuestion[] = [];
 for (const q of RAW_ENG_POOL) {
+  if (q.options.some((o) => o.includes('বিকল্প-'))) continue;
   const norm = q.question.trim().replace(/\s+/g, ' ');
   if (seenEngText.has(norm)) continue;
   seenEngText.add(norm);
@@ -147,4 +164,4 @@ for (const q of RAW_ENG_POOL) {
   });
 }
 
-export const ENG_EXPANDED_QUESTIONS: McqQuestion[] = DEDUPED_ENG.slice(0, 6000);
+export const ENG_EXPANDED_QUESTIONS: McqQuestion[] = DEDUPED_ENG.slice(0, 12000);

@@ -710,7 +710,7 @@ export const AdminUserManagementTab: React.FC<AdminUserManagementTabProps> = ({
       escapeCell(HSC_CLASS_LABELS[u.hscClass]),
       escapeCell(EXAM_LABELS[u.targetExam]),
       escapeCell(u.dailyGoal),
-      escapeCell(isUserAdmin(u) ? 'সুপার এডমিন' : 'শিক্ষার্থী'),
+      escapeCell(isUserAdmin(u) ? 'এডমিন' : 'শিক্ষার্থী'),
       escapeCell(u.accountStatus === 'suspended' ? 'স্থগিত' : 'সক্রিয়'),
       escapeCell(u.adminNote),
     ]);
@@ -753,11 +753,11 @@ export const AdminUserManagementTab: React.FC<AdminUserManagementTabProps> = ({
               স্মার্ট ইউজার ম্যানেজমেন্ট সুরক্ষিত মোডে আছে
             </div>
             <h2 className="text-xl font-bold text-[#1D1336] dark:text-[#F4F0FF]">
-              ক্লাউড ইউজার ডিরেক্টরি দেখতে সুপার এডমিন সাইন-ইন প্রয়োজন
+              ক্লাউড ইউজার ডিরেক্টরি দেখতে এডমিন সাইন-ইন প্রয়োজন
             </h2>
             <p className="text-xs sm:text-sm text-[#554578] dark:text-[#B6ABD6] leading-relaxed">
               শিক্ষার্থীদের ব্যক্তিগত ইমেইল, প্রোফাইল তথ্য ও অ্যাকাউন্ট নিয়ন্ত্রণ Firestore Security Rules দ্বারা সম্পূর্ণ সুরক্ষিত।
-              বাস্তব নিবন্ধিত ইউজারদের তালিকা, স্ট্যাটাস স্থগিত/সক্রিয় করা এবং সুপার এডমিন রোল পরিচালনা করতে অনুমোদিত সুপার এডমিন অ্যাকাউন্ট ({SUPER_ADMIN_EMAIL}) দিয়ে সাইন-ইন করুন।
+              বাস্তব নিবন্ধিত ইউজারদের তালিকা, স্ট্যাটাস স্থগিত/সক্রিয় করা এবং এডমিন রোল পরিচালনা করতে অনুমোদিত এডমিন অ্যাকাউন্ট ({SUPER_ADMIN_EMAIL}) দিয়ে সাইন-ইন করুন।
             </p>
           </div>
           {!currentUser && (
@@ -802,7 +802,7 @@ export const AdminUserManagementTab: React.FC<AdminUserManagementTabProps> = ({
 
         <div className="bio-card rounded-2xl p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-[#554578] dark:text-[#B6ABD6]">
-            <span className="font-semibold text-[#1D1336] dark:text-[#F4F0FF]">সুপার এডমিন</span>
+            <span className="font-semibold text-[#1D1336] dark:text-[#F4F0FF]">এডমিন</span>
             <ShieldCheck className="w-4 h-4 text-[#6D4ACF] dark:text-[#C4B5FD]" />
           </div>
           <div className="text-2xl font-bold font-mono-tabular text-[#6D4ACF] dark:text-[#C4B5FD]">
@@ -876,7 +876,7 @@ export const AdminUserManagementTab: React.FC<AdminUserManagementTabProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1D1336] dark:text-[#F4F0FF]">
                 <UserPlus className="w-3.5 h-3.5 text-[#6D4ACF] dark:text-[#C4B5FD]" />
-                নতুন সুপার এডমিন নিয়োগ (UID + ইমেইল)
+                নতুন এডমিন নিয়োগ (UID + ইমেইল)
               </div>
               <span className="text-[11px] text-[#6D4ACF] dark:text-[#C4B5FD] font-medium">প্রধান এডমিন কন্ট্রোল</span>
             </div>
@@ -917,7 +917,7 @@ export const AdminUserManagementTab: React.FC<AdminUserManagementTabProps> = ({
                 ম্যানুয়ালভাবে নতুন ইউজার যুক্ত করুন
               </div>
               <p className="text-xs text-[#554578] dark:text-[#B6ABD6]">
-                শিক্ষার্থী বা সুপার এডমিন প্রোফাইল সরাসরি ক্লাউড ডিরেক্টরিতে যোগ করুন।
+                শিক্ষার্থী বা এডমিন প্রোফাইল সরাসরি ক্লাউড ডিরেক্টরিতে যোগ করুন।
               </p>
             </div>
             <button
@@ -1155,7 +1155,7 @@ export const AdminUserManagementTab: React.FC<AdminUserManagementTabProps> = ({
                         : 'text-[#554578] dark:text-[#B6ABD6]'
                     }`}
                   >
-                    সুপার এডমিন
+                    এডমিন
                   </button>
                 </div>
               </div>
@@ -1256,7 +1256,7 @@ export const AdminUserManagementTab: React.FC<AdminUserManagementTabProps> = ({
                 className="glass-input px-2.5 py-1.5 text-xs rounded-xl text-[#1D1336] dark:text-[#F4F0FF]"
               >
                 <option value="all">সব ভূমিকা</option>
-                <option value="super_admin">সুপার এডমিন</option>
+                <option value="super_admin">এডমিন</option>
                 <option value="student">শিক্ষার্থী</option>
               </select>
 
@@ -1360,7 +1360,7 @@ export const AdminUserManagementTab: React.FC<AdminUserManagementTabProps> = ({
                               : 'bg-white/75 dark:bg-white/10 border-white/90 dark:border-white/15 text-[#554578] dark:text-[#B6ABD6]'
                           }`}
                         >
-                          {uIsPrimary ? 'প্রধান সুপার এডমিন' : uIsAdmin ? 'সুপার এডমিন' : 'শিক্ষার্থী'}
+                          {uIsPrimary ? 'প্রধান এডমিন' : uIsAdmin ? 'এডমিন' : 'শিক্ষার্থী'}
                         </span>
                         {!uIsAdmin && (() => {
                           const badge = getAccessBadgeInfo(u, defaultTrialDays, defaultProDays);
@@ -1764,7 +1764,7 @@ export const AdminUserManagementTab: React.FC<AdminUserManagementTabProps> = ({
 
                 <div>
                   <label className="block text-xs font-medium text-[#554578] dark:text-[#B6ABD6] mb-1">
-                    সুপার এডমিন নোট / কারণ (সর্বোচ্চ ৩০০ অক্ষর)
+                    এডমিন নোট / কারণ (সর্বোচ্চ ৩০০ অক্ষর)
                   </label>
                   <textarea
                     rows={2}

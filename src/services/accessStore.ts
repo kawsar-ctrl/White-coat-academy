@@ -47,7 +47,7 @@ export const DEFAULT_ACCESS_POLICY: AccessPolicyConfig = {
   nagadNumber: '01800-000000',
   rocketNumber: '',
   paymentInstructionsBn:
-    'Send Money (Personal) করে আপনার প্রাপক মোবাইল নম্বর ও ট্রানজেকশন আইডি (TrxID) নিচে জমা দিন। সুপার এডমিন যাচাই করার সাথে সাথেই ১ বছরের ফুল এক্সেস চালু হবে।',
+    'Send Money (Personal) করে আপনার প্রাপক মোবাইল নম্বর ও ট্রানজেকশন আইডি (TrxID) নিচে জমা দিন। এডমিন যাচাই করার সাথে সাথেই ১ বছরের ফুল এক্সেস চালু হবে।',
   updatedByUid: 'system',
   updatedAtMs: 0,
 };
@@ -468,7 +468,7 @@ export function resolveUserAccess(input: {
       canUseFlashcards: true,
       questionBankLimit: null,
       visualLessonLimit: null,
-      labelBn: 'সুপার এডমিন (আনলিমিটেড)',
+      labelBn: 'এডমিন (আনলিমিটেড)',
       canAccessTab: () => ({ allowed: true }),
     };
   }
@@ -491,8 +491,14 @@ export function resolveUserAccess(input: {
         visualLessonLimit: 0,
         labelBn: `সাইন-ইন করুন (${policy.trialDurationDays} দিন ফ্রি)`,
         canAccessTab: (tab: AppTab) => {
-          if (tab === 'dashboard' || tab === 'admin') {
+          if (tab === 'dashboard') {
             return { allowed: true };
+          }
+          if (tab === 'admin') {
+            return {
+              allowed: false,
+              reasonBn: 'এডমিন ড্যাশবোর্ড দেখতে অনুমোদিত এডমিন অ্যাকাউন্ট দিয়ে গুগল সাইন-ইন করুন।',
+            };
           }
           return {
             allowed: false,
@@ -586,7 +592,13 @@ export function resolveUserAccess(input: {
       visualLessonLimit: 0,
       labelBn: 'প্রো মেয়াদ শেষ — রিনিউ করুন',
       canAccessTab: (tab: AppTab) => {
-        if (tab === 'dashboard' || tab === 'admin') return { allowed: true };
+        if (tab === 'dashboard') return { allowed: true };
+        if (tab === 'admin') {
+          return {
+            allowed: false,
+            reasonBn: 'এই ড্যাশবোর্ড শুধুমাত্র অনুমোদিত এডমিনের জন্য সংরক্ষিত।',
+          };
+        }
         return {
           allowed: false,
           reasonBn: `আপনার ১ বছরের প্রো এনরোলমেন্টের মেয়াদ শেষ হয়েছে। পুনরায় ফুল এক্সেস পেতে ${policy.proPriceBdt} টাকায় এনরোল করুন।`,
@@ -612,7 +624,13 @@ export function resolveUserAccess(input: {
       visualLessonLimit: 0,
       labelBn: 'ফ্রি এক্সেস সীমিত — প্রো নিন',
       canAccessTab: (tab: AppTab) => {
-        if (tab === 'dashboard' || tab === 'admin') return { allowed: true };
+        if (tab === 'dashboard') return { allowed: true };
+        if (tab === 'admin') {
+          return {
+            allowed: false,
+            reasonBn: 'এই ড্যাশবোর্ড শুধুমাত্র অনুমোদিত এডমিনের জন্য সংরক্ষিত।',
+          };
+        }
         return {
           allowed: false,
           reasonBn: `আপনার অ্যাকাউন্টটি সীমিত স্তরে রয়েছে। ফুল এক্সেস আনলক করতে ${policy.proPriceBdt} টাকায় ১ বছরের জন্য এনরোল করুন।`,
@@ -669,7 +687,13 @@ export function resolveUserAccess(input: {
     visualLessonLimit: 0,
     labelBn: '৭ দিনের ফ্রি ট্রায়াল শেষ',
     canAccessTab: (tab: AppTab) => {
-      if (tab === 'dashboard' || tab === 'admin') return { allowed: true };
+      if (tab === 'dashboard') return { allowed: true };
+      if (tab === 'admin') {
+        return {
+          allowed: false,
+          reasonBn: 'এই ড্যাশবোর্ড শুধুমাত্র অনুমোদিত এডমিনের জন্য সংরক্ষিত।',
+        };
+      }
       return {
         allowed: false,
         reasonBn: `আপনার ${policy.trialDurationDays} দিনের ফ্রি ট্রায়ালের মেয়াদ শেষ হয়েছে। সব ফিচার আনলিমিটেড ব্যবহার করতে ${policy.proPriceBdt} টাকায় ১ বছরের জন্য এনরোল করুন।`,
@@ -682,7 +706,13 @@ function checkPolicyModuleAccess(
   tab: AppTab,
   policy: AccessPolicyConfig
 ): { allowed: boolean; reasonBn?: string } {
-  if (tab === 'dashboard' || tab === 'admin') return { allowed: true };
+  if (tab === 'dashboard') return { allowed: true };
+  if (tab === 'admin') {
+    return {
+      allowed: false,
+      reasonBn: 'এই ড্যাশবোর্ড শুধুমাত্র অনুমোদিত এডমিনের জন্য সংরক্ষিত।',
+    };
+  }
   if (tab === 'practice' && !policy.allowFreePractice) {
     return {
       allowed: false,

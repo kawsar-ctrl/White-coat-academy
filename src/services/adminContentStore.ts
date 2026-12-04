@@ -276,7 +276,7 @@ function mapVideoDoc(id: string, d: Record<string, unknown>): CustomVideo {
     chapterId,
     topicName: String(d.topicName || ''),
     titleBn: String(d.titleBn || ''),
-    instructorBn: String(d.instructorBn || 'সুপার এডমিন'),
+    instructorBn: String(d.instructorBn || 'এডমিন'),
     durationMin: typeof d.durationMin === 'number' ? d.durationMin : 10,
     videoUrl: String(d.videoUrl || ''),
     boardSummaryBn: String(d.boardSummaryBn || ''),
@@ -1021,7 +1021,7 @@ export async function adminGrantSuperAdmin(uid: string, email: string): Promise<
   const cleanUid = sanitizeContentId(uid.trim(), 128);
   const cleanEmail = email.trim().slice(0, 200);
   if (!cleanUid || cleanEmail.length < 3) {
-    throw new Error('সুপার এডমিন দিতে সঠিক UID ও ইমেইল প্রয়োজন।');
+    throw new Error('এডমিন দিতে সঠিক UID ও ইমেইল প্রয়োজন।');
   }
   try {
     await setDoc(doc(db, 'admins', cleanUid), {
@@ -1041,7 +1041,7 @@ export async function adminRevokeSuperAdmin(
 ): Promise<void> {
   const cleanUid = sanitizeContentId(uid.trim(), 128);
   if (currentUserUid && cleanUid === sanitizeContentId(currentUserUid, 128)) {
-    throw new Error('নিজের সুপার এডমিন ভূমিকা বাতিল করা যাবে না।');
+    throw new Error('নিজের এডমিন ভূমিকা বাতিল করা যাবে না।');
   }
   try {
     await deleteDoc(doc(db, 'admins', cleanUid));

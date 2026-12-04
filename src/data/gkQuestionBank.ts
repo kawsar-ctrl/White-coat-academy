@@ -27,6 +27,19 @@ import { buildGkStructuredU } from './gkStructuredU';
 import { buildGkStructuredV } from './gkStructuredV';
 import { buildGkStructuredW } from './gkStructuredW';
 import { buildGkStructuredX } from './gkStructuredX';
+import { buildGkStructuredY } from './gkStructuredY';
+import { buildGkStructuredZ } from './gkStructuredZ';
+import { buildGkStructuredAA } from './gkStructuredAA';
+import { buildGkStructuredAB } from './gkStructuredAB';
+import { buildGkStructuredAC } from './gkStructuredAC';
+import { buildGkStructuredAD } from './gkStructuredAD';
+import { buildGkStructuredAE } from './gkStructuredAE';
+import { buildGkStructuredAF } from './gkStructuredAF';
+import { buildGkStructuredAG } from './gkStructuredAG';
+import { buildGkStructuredAH } from './gkStructuredAH';
+import { buildGkStructuredAI } from './gkStructuredAI';
+import { buildGkStructuredAJ } from './gkStructuredAJ';
+import { buildGkStructuredAK } from './gkStructuredAK';
 
 const ALL_GK_FACTS = [...GK_FACTS_PART1, ...GK_FACTS_PART2, ...GK_FACTS_PART3];
 
@@ -152,11 +165,25 @@ const RAW_GK_POOL: McqQuestion[] = [
   ...buildGkStructuredV(),
   ...buildGkStructuredW(),
   ...buildGkStructuredX(),
+  ...buildGkStructuredY(),
+  ...buildGkStructuredZ(),
+  ...buildGkStructuredAA(),
+  ...buildGkStructuredAB(),
+  ...buildGkStructuredAC(),
+  ...buildGkStructuredAD(),
+  ...buildGkStructuredAE(),
+  ...buildGkStructuredAF(),
+  ...buildGkStructuredAG(),
+  ...buildGkStructuredAH(),
+  ...buildGkStructuredAI(),
+  ...buildGkStructuredAJ(),
+  ...buildGkStructuredAK(),
 ];
 
 const seenGkText = new Set<string>();
 const DEDUPED_GK: McqQuestion[] = [];
 for (const q of RAW_GK_POOL) {
+  if (q.options.some((o) => o.includes('বিকল্প-'))) continue;
   const norm = q.question.trim().replace(/\s+/g, ' ');
   if (seenGkText.has(norm)) continue;
   seenGkText.add(norm);
@@ -168,4 +195,4 @@ for (const q of RAW_GK_POOL) {
   });
 }
 
-export const GK_EXPANDED_QUESTIONS: McqQuestion[] = DEDUPED_GK.slice(0, 6000);
+export const GK_EXPANDED_QUESTIONS: McqQuestion[] = DEDUPED_GK.slice(0, 12000);

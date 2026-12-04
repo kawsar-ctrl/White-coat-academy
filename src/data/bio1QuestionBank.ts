@@ -27,6 +27,19 @@ import { buildBio1StructuredT } from './bio1StructuredT';
 import { buildBio1StructuredU } from './bio1StructuredU';
 import { buildBio1StructuredV } from './bio1StructuredV';
 import { buildBio1StructuredW } from './bio1StructuredW';
+import { buildBio1StructuredX } from './bio1StructuredX';
+import { buildBio1StructuredY } from './bio1StructuredY';
+import { buildBio1StructuredZ } from './bio1StructuredZ';
+import { buildBio1StructuredAA } from './bio1StructuredAA';
+import { buildBio1StructuredAB } from './bio1StructuredAB';
+import { buildBio1StructuredAC } from './bio1StructuredAC';
+import { buildBio1StructuredAD } from './bio1StructuredAD';
+import { buildBio1StructuredAE } from './bio1StructuredAE';
+import { buildBio1StructuredAF } from './bio1StructuredAF';
+import { buildBio1StructuredAG } from './bio1StructuredAG';
+import { buildBio1StructuredAH } from './bio1StructuredAH';
+import { buildBio1StructuredAI } from './bio1StructuredAI';
+import { buildBio1StructuredAJ } from './bio1StructuredAJ';
 
 const ALL_BIO1_FACTS = [...BIO1_FACTS_PART1, ...BIO1_FACTS_PART2, ...BIO1_FACTS_PART3];
 
@@ -1935,6 +1948,19 @@ const RAW_BIO1_POOL: McqQuestion[] = [
   ...buildBio1StructuredU(),
   ...buildBio1StructuredV(),
   ...buildBio1StructuredW(),
+  ...buildBio1StructuredX(),
+  ...buildBio1StructuredY(),
+  ...buildBio1StructuredZ(),
+  ...buildBio1StructuredAA(),
+  ...buildBio1StructuredAB(),
+  ...buildBio1StructuredAC(),
+  ...buildBio1StructuredAD(),
+  ...buildBio1StructuredAE(),
+  ...buildBio1StructuredAF(),
+  ...buildBio1StructuredAG(),
+  ...buildBio1StructuredAH(),
+  ...buildBio1StructuredAI(),
+  ...buildBio1StructuredAJ(),
 ];
 
 const DEDUPED_BIO1: McqQuestion[] = [];
@@ -1949,7 +1975,7 @@ for (const q of RAW_BIO1_POOL) {
     ...q,
     id: `bio1_q_${String(DEDUPED_BIO1.length + 1).padStart(5, '0')}`,
   });
-  if (DEDUPED_BIO1.length === 10000) break;
+  if (DEDUPED_BIO1.length === 16000) break;
 }
 
 export const BIO1_EXPANDED_QUESTIONS: McqQuestion[] = DEDUPED_BIO1;

@@ -118,6 +118,7 @@ function MedExcelApp() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [runtimeError, setRuntimeError] = useState<Error | null>(null);
   const enterAppAfterSignInRef = useRef(false);
+  const wasCloudSuperAdminRef = useRef(false);
 
   // Cloud state
   const [cloudProfile, setCloudProfile] = useState<UserProfile | null>(null);
@@ -171,13 +172,21 @@ function MedExcelApp() {
 
   useEffect(() => {
     void getRedirectResult(auth)
-      .then((result) => {
-        if (result?.user && typeof window !== 'undefined') {
-          const shouldEnter = window.sessionStorage.getItem('wca_enter_after_redirect') === '1';
-          window.sessionStorage.removeItem('wca_enter_after_redirect');
-          if (shouldEnter) {
-            setActiveTab('dashboard');
+      .then(async (result) => {
+        if (result?.user) {
+          const adminFlag = await checkIsCloudSuperAdmin(result.user);
+          if (adminFlag) {
+            wasCloudSuperAdminRef.current = true;
+            setIsCloudSuperAdmin(true);
+            setActiveTab('admin');
             setShowLanding(false);
+          } else if (typeof window !== 'undefined') {
+            const shouldEnter = window.sessionStorage.getItem('wca_enter_after_redirect') === '1';
+            window.sessionStorage.removeItem('wca_enter_after_redirect');
+            if (shouldEnter) {
+              setActiveTab('dashboard');
+              setShowLanding(false);
+            }
           }
         }
       })
@@ -211,8 +220,16 @@ function MedExcelApp() {
             checkIsCloudSuperAdmin(firebaseUser),
           ]);
           setIsCloudSuperAdmin(adminFlag);
+          if (adminFlag && !wasCloudSuperAdminRef.current) {
+            wasCloudSuperAdminRef.current = true;
+            setActiveTab('admin');
+            setShowLanding(false);
+          } else if (!adminFlag) {
+            wasCloudSuperAdminRef.current = false;
+          }
           setProfileReady(true);
         } catch (err) {
+          wasCloudSuperAdminRef.current = false;
           setIsCloudSuperAdmin(false);
           const errorObj = err instanceof Error ? err : new Error(String(err));
           const msg = errorObj.message.toLowerCase();
@@ -223,6 +240,7 @@ function MedExcelApp() {
           }
         }
       } else {
+        wasCloudSuperAdminRef.current = false;
         setIsCloudSuperAdmin(false);
       }
     });
@@ -263,7 +281,7 @@ function MedExcelApp() {
         ) {
           console.warn('Dynamic admin catalog fallback active:', err.message);
         } else {
-          setAuthError('সুপার এডমিন ক্লাউড ডেটা লোড করতে সাময়িক সমস্যা হয়েছে।');
+          setAuthError('এডমিন ক্লাউড ডেটা লোড করতে সাময়িক সমস্যা হয়েছে।');
         }
       },
     });
@@ -351,8 +369,15 @@ function MedExcelApp() {
     setAuthLoading(true);
     setAuthError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
-      if (enterAppAfterSignInRef.current) {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const adminFlag = await checkIsCloudSuperAdmin(cred.user);
+      if (adminFlag) {
+        wasCloudSuperAdminRef.current = true;
+        setIsCloudSuperAdmin(true);
+        setActiveTab('admin');
+        setShowLanding(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (enterAppAfterSignInRef.current) {
         enterAppAfterSignInRef.current = false;
         setActiveTab('dashboard');
         setShowLanding(false);
@@ -410,7 +435,9 @@ function MedExcelApp() {
 
   const handleSignOut = async () => {
     await signOut(auth);
+    wasCloudSuperAdminRef.current = false;
     setIsCloudSuperAdmin(false);
+    setActiveTab((prev) => (prev === 'admin' ? 'dashboard' : prev));
     setCloudProfile(null);
     setCloudTopicStats({});
     setCloudTestAttempts([]);
@@ -1122,7 +1149,7 @@ function MedExcelApp() {
           if (tab === 'medical_model') {
             setAutoStartPastYearKey(0);
           }
-          setActiveTab(tab);
+          setActiveTab(isCloudSuperAdmin && tab === 'dashboard' ? 'admin' : tab);
           setShowLanding(false);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
@@ -1160,6 +1187,7 @@ function MedExcelApp() {
         theme={theme}
         onToggleTheme={toggleTheme}
         resolvedAccess={resolvedAccess}
+        isCloudSuperAdmin={isCloudSuperAdmin}
         onOpenEnrollModal={() => setEnrollModalOpen(true)}
         onBackToLanding={() => {
           setShowLanding(true);
@@ -1321,13 +1349,14 @@ function MedExcelApp() {
         {activeTab === 'worksheets' && (
           <WorksheetsView
             worksheets={publishedWorksheets}
+            isAdmin={isCloudSuperAdmin}
             onPracticeChapter={handlePracticeChapter}
             onOpenVisualLesson={handleOpenVisualLesson}
             onNavigateTab={setActiveTab}
           />
         )}
 
-        {activeTab === 'admin' && (
+        {activeTab === 'admin' && isCloudSuperAdmin && (
           <SuperAdminPanelView
             user={user}
             isCloudSuperAdmin={isCloudSuperAdmin}
@@ -1356,12 +1385,12 @@ function MedExcelApp() {
             onSaveAccessPolicy={(policyDraft) =>
               user
                 ? saveAccessPolicy(user, policyDraft)
-                : Promise.reject(new Error('সুপার এডমিন সাইন-ইন প্রয়োজন'))
+                : Promise.reject(new Error('এডমিন সাইন-ইন প্রয়োজন'))
             }
             onReviewEnrollmentRequest={(req, decision, options) =>
               user
                 ? adminReviewEnrollmentRequest(user, req, decision, options)
-                : Promise.reject(new Error('সুপার এডমিন সাইন-ইন প্রয়োজন'))
+                : Promise.reject(new Error('এডমিন সাইন-ইন প্রয়োজন'))
             }
             onSetUserAccessTier={adminSetUserAccessTier}
           />

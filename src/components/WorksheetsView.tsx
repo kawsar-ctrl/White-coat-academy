@@ -26,6 +26,7 @@ import { GlassTiltCard } from './GlassTiltCard';
 
 interface WorksheetsViewProps {
   worksheets: CustomWorksheet[];
+  isAdmin?: boolean;
   onPracticeChapter: (chapter: ChapterInfo) => void;
   onOpenVisualLesson: (visualLessonId: string) => void;
   onNavigateTab: (tab: AppTab) => void;
@@ -67,6 +68,7 @@ function loadCompletedTasks(): Record<string, boolean> {
 
 export const WorksheetsView: React.FC<WorksheetsViewProps> = ({
   worksheets,
+  isAdmin = false,
   onPracticeChapter,
   onOpenVisualLesson,
   onNavigateTab,
@@ -539,7 +541,9 @@ export const WorksheetsView: React.FC<WorksheetsViewProps> = ({
                 </h2>
                 <p className="text-xs sm:text-sm text-[#5A4B7A] dark:text-[#B6ABD6] max-w-md mx-auto leading-relaxed">
                   {worksheets.length === 0
-                    ? 'সুপার এডমিন প্যানেল থেকে বিষয়, অধ্যায় ও টপিক অনুসারে সৃজনশীল, সূত্র শীট বা প্র্যাকটিস ওয়ার্কশীট যুক্ত করলে শিক্ষার্থীরা এখানে সমাধান করতে পারবে।'
+                    ? isAdmin
+                      ? 'এডমিন ড্যাশবোর্ড থেকে বিষয়, অধ্যায় ও টপিক অনুসারে সৃজনশীল, সূত্র শীট বা প্র্যাকটিস ওয়ার্কশীট যুক্ত করলে শিক্ষার্থীরা এখানে সমাধান করতে পারবে।'
+                      : 'বিষয়, অধ্যায় ও টপিক অনুসারে সৃজনশীল, সূত্র শীট ও প্র্যাকটিস ওয়ার্কশীট শীঘ্রই এখানে যুক্ত করা হবে।'
                     : 'অন্য বিষয় বা ধরন নির্বাচন করে দেখুন অথবা সার্চ বক্স খালি করুন।'}
                 </p>
               </div>
@@ -557,13 +561,15 @@ export const WorksheetsView: React.FC<WorksheetsViewProps> = ({
                     সব ওয়ার্কশীট দেখুন
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab('admin')}
-                  className="glass-btn-secondary px-4 py-2 text-xs font-semibold text-[#1D1336] dark:text-[#F4F0FF] rounded-xl"
-                >
-                  সুপার এডমিন প্যানেলে যান
-                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('admin')}
+                    className="glass-btn-secondary px-4 py-2 text-xs font-semibold text-[#1D1336] dark:text-[#F4F0FF] rounded-xl"
+                  >
+                    এডমিন ড্যাশবোর্ডে যান
+                  </button>
+                )}
               </div>
             </div>
           )}

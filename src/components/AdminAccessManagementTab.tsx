@@ -738,7 +738,7 @@ export const AdminAccessManagementTab: React.FC<AdminAccessManagementTabProps> =
                 <p className="text-[11px] text-[#554578] dark:text-[#B6ABD6]">
                   {isBootstrappedAdmin
                     ? 'শিক্ষার্থীদের TrxID যাচাই করে ১ ক্লিকে ১ বছরের ফুল এক্সেস চালু করুন।'
-                    : 'পূর্ণাঙ্গ আবেদন তালিকা শুধুমাত্র প্রধান সুপার এডমিনের জন্য দৃশ্যমান।'}
+                    : 'পূর্ণাঙ্গ আবেদন তালিকা শুধুমাত্র প্রধান এডমিনের জন্য দৃশ্যমান।'}
                 </p>
               </div>
             </div>

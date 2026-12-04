@@ -137,7 +137,7 @@ export const EnrollmentModal: React.FC<EnrollmentModalProps> = ({
       setStudentNote('');
       setFeedback({
         type: 'success',
-        text: 'আপনার এনরোলমেন্ট অনুরোধ জমা হয়েছে! সুপার এডমিন যাচাই করার সাথে সাথেই ১ বছরের ফুল এক্সেস সক্রিয় হবে।',
+        text: 'আপনার এনরোলমেন্ট অনুরোধ জমা হয়েছে! এডমিন যাচাই করার সাথে সাথেই ১ বছরের ফুল এক্সেস সক্রিয় হবে।',
       });
     } catch (err) {
       setFeedback({
@@ -424,7 +424,7 @@ export const EnrollmentModal: React.FC<EnrollmentModalProps> = ({
                   <div className="px-3.5 py-2.5 rounded-xl bg-amber-50/85 dark:bg-amber-950/55 border border-amber-300 dark:border-amber-400/35 text-xs text-amber-900 dark:text-amber-200 flex items-center gap-2">
                     <Clock className="w-4 h-4 shrink-0" />
                     <span>
-                      আপনার একটি এনরোলমেন্ট অনুরোধ বর্তমানে সুপার এডমিনের অনুমোদনের অপেক্ষায় রয়েছে।
+                      আপনার একটি এনরোলমেন্ট অনুরোধ বর্তমানে এডমিনের অনুমোদনের অপেক্ষায় রয়েছে।
                     </span>
                   </div>
                 )}

@@ -28,6 +28,22 @@ import { buildPhys1StructuredO } from './phys1StructuredO';
 import { buildPhys1StructuredP } from './phys1StructuredP';
 import { buildPhys1StructuredQ } from './phys1StructuredQ';
 import { buildPhys1StructuredR } from './phys1StructuredR';
+import { buildPhys1StructuredS } from './phys1StructuredS';
+import { buildPhys1StructuredT } from './phys1StructuredT';
+import { buildPhys1StructuredU } from './phys1StructuredU';
+import { buildPhys1StructuredV } from './phys1StructuredV';
+import { buildPhys1StructuredW } from './phys1StructuredW';
+import { buildPhys1StructuredX } from './phys1StructuredX';
+import { buildPhys1StructuredY } from './phys1StructuredY';
+import { buildPhys1StructuredZ } from './phys1StructuredZ';
+import { buildPhys1StructuredAA } from './phys1StructuredAA';
+import { buildPhys1StructuredAB } from './phys1StructuredAB';
+import { buildPhys1StructuredAC } from './phys1StructuredAC';
+import { buildPhys1StructuredAD } from './phys1StructuredAD';
+import { buildPhys1StructuredAE } from './phys1StructuredAE';
+import { buildPhys1StructuredAF } from './phys1StructuredAF';
+import { buildPhys1StructuredAG } from './phys1StructuredAG';
+import { buildPhys1StructuredAH } from './phys1StructuredAH';
 
 const ALL_PHYS1_FACTS = [
   ...PHYS1_FACTS_PART1,
@@ -162,11 +178,28 @@ const RAW_PHYS1_POOL: McqQuestion[] = [
   ...buildPhys1StructuredP(),
   ...buildPhys1StructuredQ(),
   ...buildPhys1StructuredR(),
+  ...buildPhys1StructuredS(),
+  ...buildPhys1StructuredT(),
+  ...buildPhys1StructuredU(),
+  ...buildPhys1StructuredV(),
+  ...buildPhys1StructuredW(),
+  ...buildPhys1StructuredX(),
+  ...buildPhys1StructuredY(),
+  ...buildPhys1StructuredZ(),
+  ...buildPhys1StructuredAA(),
+  ...buildPhys1StructuredAB(),
+  ...buildPhys1StructuredAC(),
+  ...buildPhys1StructuredAD(),
+  ...buildPhys1StructuredAE(),
+  ...buildPhys1StructuredAF(),
+  ...buildPhys1StructuredAG(),
+  ...buildPhys1StructuredAH(),
 ];
 
 const seenPhys1Text = new Set<string>();
 const DEDUPED_PHYS1: McqQuestion[] = [];
 for (const q of RAW_PHYS1_POOL) {
+  if (q.options.some((o) => o.includes('বিকল্প-'))) continue;
   const norm = q.question.trim().replace(/\s+/g, ' ');
   if (seenPhys1Text.has(norm)) continue;
   seenPhys1Text.add(norm);
@@ -176,4 +209,4 @@ for (const q of RAW_PHYS1_POOL) {
   });
 }
 
-export const PHYS1_EXPANDED_QUESTIONS: McqQuestion[] = DEDUPED_PHYS1.slice(0, 4500);
+export const PHYS1_EXPANDED_QUESTIONS: McqQuestion[] = DEDUPED_PHYS1.slice(0, 13000);

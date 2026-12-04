@@ -37,6 +37,18 @@ import { buildBio2StructuredAD } from './bio2StructuredAD';
 import { buildBio2StructuredAE } from './bio2StructuredAE';
 import { buildBio2StructuredAF } from './bio2StructuredAF';
 import { buildBio2StructuredAG } from './bio2StructuredAG';
+import { buildBio2StructuredAH } from './bio2StructuredAH';
+import { buildBio2StructuredAI } from './bio2StructuredAI';
+import { buildBio2StructuredAJ } from './bio2StructuredAJ';
+import { buildBio2StructuredAK } from './bio2StructuredAK';
+import { buildBio2StructuredAL } from './bio2StructuredAL';
+import { buildBio2StructuredAM } from './bio2StructuredAM';
+import { buildBio2StructuredAN } from './bio2StructuredAN';
+import { buildBio2StructuredAO } from './bio2StructuredAO';
+import { buildBio2StructuredAP } from './bio2StructuredAP';
+import { buildBio2StructuredAQ } from './bio2StructuredAQ';
+import { buildBio2StructuredAR } from './bio2StructuredAR';
+import { buildBio2StructuredAS } from './bio2StructuredAS';
 
 const ALL_BIO2_FACTS = [...BIO2_FACTS_PART1, ...BIO2_FACTS_PART2, ...BIO2_FACTS_PART3];
 
@@ -160,6 +172,18 @@ const RAW_BIO2_POOL: McqQuestion[] = [
   ...buildBio2StructuredAE(),
   ...buildBio2StructuredAF(),
   ...buildBio2StructuredAG(),
+  ...buildBio2StructuredAH(),
+  ...buildBio2StructuredAI(),
+  ...buildBio2StructuredAJ(),
+  ...buildBio2StructuredAK(),
+  ...buildBio2StructuredAL(),
+  ...buildBio2StructuredAM(),
+  ...buildBio2StructuredAN(),
+  ...buildBio2StructuredAO(),
+  ...buildBio2StructuredAP(),
+  ...buildBio2StructuredAQ(),
+  ...buildBio2StructuredAR(),
+  ...buildBio2StructuredAS(),
 ];
 
 const DEDUPED_BIO2: McqQuestion[] = [];
@@ -174,7 +198,7 @@ for (const q of RAW_BIO2_POOL) {
     ...q,
     id: `bio2_q_${String(DEDUPED_BIO2.length + 1).padStart(5, '0')}`,
   });
-  if (DEDUPED_BIO2.length === 10000) break;
+  if (DEDUPED_BIO2.length === 16000) break;
 }
 
 export const BIO2_EXPANDED_QUESTIONS: McqQuestion[] = DEDUPED_BIO2;

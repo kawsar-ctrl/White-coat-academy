@@ -27,6 +27,24 @@ import { buildChem1StructuredR } from './chem1StructuredR';
 import { buildChem1StructuredS } from './chem1StructuredS';
 import { buildChem1StructuredT } from './chem1StructuredT';
 import { buildChem1StructuredU } from './chem1StructuredU';
+import { buildChem1StructuredV } from './chem1StructuredV';
+import { buildChem1StructuredW } from './chem1StructuredW';
+import { buildChem1StructuredX } from './chem1StructuredX';
+import { buildChem1StructuredY } from './chem1StructuredY';
+import { buildChem1StructuredZ } from './chem1StructuredZ';
+import { buildChem1StructuredAA } from './chem1StructuredAA';
+import { buildChem1StructuredAB } from './chem1StructuredAB';
+import { buildChem1StructuredAC } from './chem1StructuredAC';
+import { buildChem1StructuredAD } from './chem1StructuredAD';
+import { buildChem1StructuredAE } from './chem1StructuredAE';
+import { buildChem1StructuredAF } from './chem1StructuredAF';
+import { buildChem1StructuredAG } from './chem1StructuredAG';
+import { buildChem1StructuredAH } from './chem1StructuredAH';
+import { buildChem1StructuredAI } from './chem1StructuredAI';
+import { buildChem1StructuredAJ } from './chem1StructuredAJ';
+import { buildChem1StructuredAK } from './chem1StructuredAK';
+import { buildChem1StructuredAL } from './chem1StructuredAL';
+import { buildChem1StructuredAM } from './chem1StructuredAM';
 
 const ALL_CHEM1_FACTS = [
   ...CHEM1_FACTS_PART1,
@@ -132,11 +150,30 @@ const RAW_CHEM1_POOL: McqQuestion[] = [
   ...buildChem1StructuredS(),
   ...buildChem1StructuredT(),
   ...buildChem1StructuredU(),
+  ...buildChem1StructuredV(),
+  ...buildChem1StructuredW(),
+  ...buildChem1StructuredX(),
+  ...buildChem1StructuredY(),
+  ...buildChem1StructuredZ(),
+  ...buildChem1StructuredAA(),
+  ...buildChem1StructuredAB(),
+  ...buildChem1StructuredAC(),
+  ...buildChem1StructuredAD(),
+  ...buildChem1StructuredAE(),
+  ...buildChem1StructuredAF(),
+  ...buildChem1StructuredAG(),
+  ...buildChem1StructuredAH(),
+  ...buildChem1StructuredAI(),
+  ...buildChem1StructuredAJ(),
+  ...buildChem1StructuredAK(),
+  ...buildChem1StructuredAL(),
+  ...buildChem1StructuredAM(),
 ];
 
 const seenChem1Text = new Set<string>();
 const DEDUPED_CHEM1: McqQuestion[] = [];
 for (const q of RAW_CHEM1_POOL) {
+  if (q.options.some((o) => o.includes('বিকল্প-'))) continue;
   const norm = q.question.trim().replace(/\s+/g, ' ');
   if (seenChem1Text.has(norm)) continue;
   seenChem1Text.add(norm);
@@ -146,4 +183,4 @@ for (const q of RAW_CHEM1_POOL) {
   });
 }
 
-export const CHEM1_EXPANDED_QUESTIONS: McqQuestion[] = DEDUPED_CHEM1.slice(0, 6000);
+export const CHEM1_EXPANDED_QUESTIONS: McqQuestion[] = DEDUPED_CHEM1.slice(0, 14500);
