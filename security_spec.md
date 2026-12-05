@@ -39,4 +39,5 @@
 17. `userA` creating `/users/userA` with `accessTier: "enrolled_pro"` or updating `accessExpiresAt` (Self-upgrading subscription without payment approval).
 18. Non-admin `userA` writing `/appConfig/accessPolicy` (Tampering with trial duration, price, or feature matrix).
 19. `userA` updating `/enrollmentRequests/req1` to `status: "approved"` or listing `userB`'s enrollment requests (Self-approving payment / PII scraping).
+20. `userA` creating `/questionReports/rep1` with `status: "resolved"` or `reporterUid: "userB"`, or updating someone else's report (Report spoofing / unauthorized moderation).
 

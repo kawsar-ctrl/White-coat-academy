@@ -444,3 +444,30 @@ export interface AdminContentBundle {
   worksheets: CustomWorksheet[];
 }
 
+export type QuestionReportReason =
+  | 'wrong_answer'
+  | 'typo_question'
+  | 'wrong_explanation'
+  | 'wrong_option'
+  | 'duplicate_or_unclear';
+
+export type QuestionReportStatus = 'pending' | 'resolved' | 'dismissed';
+
+export interface QuestionReportRecord {
+  id: string;
+  questionId: string;
+  subjectId: SubjectId;
+  chapterId: string;
+  questionPreview: string;
+  reason: QuestionReportReason;
+  details: string;
+  reporterUid: string;
+  reporterName: string;
+  status: QuestionReportStatus;
+  adminNote?: string;
+  resolvedByUid?: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+

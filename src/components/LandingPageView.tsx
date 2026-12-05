@@ -3,12 +3,17 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   Compass,
+  Crown,
   Menu,
   Moon,
+  RotateCcw,
+  ShieldCheck,
   Stethoscope,
   Sun,
   X,
+  XCircle,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
 import farhanaStoryImg from '../assets/images/story_mbbs_farhana_1795542509763.jpg';
@@ -16,9 +21,11 @@ import tanvirStoryImg from '../assets/images/story_mbbs_tanvir_1795542510452.jpg
 import nusratStoryImg from '../assets/images/story_mbbs_nusrat_1795542511441.jpg';
 import { BRAND_NAME, BrandLogo } from './BrandLogo';
 import { HeroSmartClassroomSlider } from './HeroSmartClassroomSlider';
-import { AppTab } from '../types/learning';
+import { PWAInstallButton } from './PWAInstallButton';
+import { AccessPolicyConfig, AppTab } from '../types/learning';
 import { ThemeMode } from '../hooks/useTheme';
-import { QUESTION_BANK } from '../data/questions';
+import { TOTAL_BUILT_IN_QUESTION_COUNT } from '../data/questions';
+import { DEFAULT_ACCESS_POLICY } from '../services/accessStore';
 import { toBnDigits } from '../data/bioQuestionHelpers';
 
 interface LandingPageViewProps {
@@ -28,6 +35,7 @@ interface LandingPageViewProps {
   onDismissAuthError?: () => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
+  accessPolicy?: AccessPolicyConfig;
   onSignIn: () => void;
   onEnterApp: (targetTab?: AppTab) => void;
 }
@@ -286,6 +294,80 @@ const INSPIRATION_PILLARS = [
   },
 ];
 
+interface SampleQuizItem {
+  id: string;
+  subjectLabel: string;
+  sourceLabel: string;
+  question: string;
+  options: [string, string, string, string];
+  correctIndex: number;
+  explanation: string;
+}
+
+const LANDING_SAMPLE_QUIZ: SampleQuizItem[] = [
+  {
+    id: 'sample_bio_rbc',
+    subjectLabel: 'জীববিজ্ঞান ২য় পত্র',
+    sourceLabel: 'মানবদেহ: রক্ত ও সঞ্চালন · MBBS প্রশ্ন ধরন',
+    question: 'মানবদেহের পরিণত লোহিত রক্তকণিকায় (RBC) নিচের কোন অঙ্গাণুটি অনুপস্থিত থাকে?',
+    options: ['হিমোগ্লোবিন', 'প্লাজমামেমব্রেন', 'নিউক্লিয়াস ও মাইটোকন্ড্রিয়া', 'কার্বনিক অ্যানহাইড্রেজ'],
+    correctIndex: 2,
+    explanation:
+      'স্তন্যপায়ী প্রাণীর পরিণত লোহিত রক্তকণিকা অক্সিজেন পরিবহনে বেশি জায়গা দেওয়ার জন্য নিউক্লিয়াস, মাইটোকন্ড্রিয়া ও রাইবোজোমবিহীন (দ্বি-অবতল) হয়।',
+  },
+  {
+    id: 'sample_chem_sp3',
+    subjectLabel: 'রসায়ন ২য় পত্র',
+    sourceLabel: 'জৈব রসায়ন · মেডিকেল স্ট্যান্ডার্ড',
+    question: 'মিথেন (CH₄) অণুতে কার্বনের সংকরায়ন ও বন্ধন কোণ যথাক্রমে কোনটি?',
+    options: ['sp², ১২০°', 'sp³, ১০৯.৫°', 'sp³, ১০৭°', 'sp, ১৮০°'],
+    correctIndex: 1,
+    explanation:
+      'মিথেনে কার্বনের ৪টি সিগমা বন্ধন ও ০টি নিঃসঙ্গ ইলেকট্রন জোড় থাকায় sp³ সংকরায়ন হয় এবং চতুস্তলকীয় গঠনে বন্ধন কোণ ১০৯.৫° (১০৯°২৮′)।',
+  },
+  {
+    id: 'sample_phys_unit',
+    subjectLabel: 'পদার্থবিজ্ঞান ১ম পত্র',
+    sourceLabel: 'কাজ, শক্তি ও ক্ষমতা · দ্রুত যাচাই',
+    question: 'নিচের কোন ভৌত রাশি জোড়ার মাত্রা ও একক একই?',
+    options: ['কাজ ও ক্ষমতা', 'বল ও চাপ', 'কাজ ও টর্ক', 'বেগ ও ত্বরণ'],
+    correctIndex: 2,
+    explanation:
+      'কাজ (W = F·s) ও টর্ক (τ = r×F) উভয়েরই মাত্রা [ML²T⁻²]। তবে কাজ স্কেলার রাশি (একক জুল) এবং টর্ক ভেক্টর রাশি (একক নিউটন-মিটার)।',
+  },
+];
+
+const FAQ_ITEMS: { q: string; a: string }[] = [
+  {
+    q: 'অ্যাকাউন্ট না খুলেও কি প্রশ্ন ও মডেল টেস্ট ব্যবহার করা যাবে?',
+    a: 'হ্যাঁ। কোনো লগইন ছাড়াই আপনি ড্যাশবোর্ড, প্র্যাকটিস ও স্যাম্পল প্রশ্ন দেখতে পারবেন। তবে আপনার প্রোগ্রেস, বুকমার্ক ও ভুলের ভান্ডার ক্লাউডে সংরক্ষণ করতে এবং ফ্রি ট্রায়াল চালু করতে গুগল দিয়ে সাইন-ইন করা উচিত।',
+  },
+  {
+    q: 'বিকাশ বা নগদ দিয়ে প্রো এনরোলমেন্ট ভেরিফাই হতে কত সময় লাগে?',
+    a: 'অ্যাপের এনরোলমেন্ট ফর্মে TrxID জমা দেওয়ার পর সাধারণত ১৫ মিনিট থেকে ২ ঘণ্টার মধ্যে এডমিন যাচাই করে আপনার ১ বছরের ফুল অ্যাক্সেস চালু করে দেন।',
+  },
+  {
+    q: 'মডেল টেস্টে কি মূল মেডিকেল পরীক্ষার মতো -০.২৫ নেগেটিভ মার্কিং আছে?',
+    a: 'জ্বি। প্রতিটি ১০০ নম্বরের MBBS/BDS মডেল টেস্টে জীববিজ্ঞান ৩০, রসায়ন ২৫, পদার্থবিজ্ঞান ২০, ইংরেজি ১৫ ও সাধারণ জ্ঞান ১০ মানবণ্টনের সাথে -০.২৫ নেগেটিভ মার্কিং এবং তাৎক্ষণিক OMR ও স্কোরকার্ড বিশ্লেষণ রয়েছে।',
+  },
+  {
+    q: 'কোন কোন বোর্ড ও ভর্তি পরীক্ষার প্রশ্ন এখানে পাওয়া যাবে?',
+    a: 'HSC একাদশ-দ্বাদশ বিজ্ঞান বিভাগের ঢাকা, রাজশাহী, চট্টগ্রাম, কুমিল্লা, যশোর, সিলেট, বরিশাল, দিনাজপুর ও ময়মনসিংহ বোর্ডের পাশাপাশি ২০১৭–২০২৪ সেশনের মেডিকেল ও ডেন্টাল ভর্তি পরীক্ষার প্রশ্ন যুক্ত আছে।',
+  },
+  {
+    q: 'কোনো প্রশ্নে ভুল বা টাইপিং ত্রুটি চোখে পড়লে কীভাবে জানাব?',
+    a: 'প্রতিটি প্রশ্নের উপরেই "ভুল জানান" বাটন রয়েছে। সেখানে ক্লিক করে সমস্যার ধরন লিখে পাঠালে সরাসরি রিভিউ টিমের কাছে চলে যাবে এবং যাচাই শেষে সংশোধন করা হবে।',
+  },
+  {
+    q: 'মোবাইলে কি এটি অ্যাপের মতো ইনস্টল করে অফলাইনে ব্যবহার করা যাবে?',
+    a: 'অবশ্যই। এটি একটি পূর্ণাঙ্গ Progressive Web App (PWA)। উপরে বা ফুটারে থাকা "অ্যাপ ইনস্টল" বাটনে ক্লিক করে মোবাইল বা কম্পিউটারে ইনস্টল করলে আগে দেখা প্রশ্নগুলো অফলাইনেও পড়া যাবে।',
+  },
+];
+
+type LegalTab = 'privacy' | 'terms' | 'refund';
+
+const SAMPLE_OPTION_LABELS = ['ক', 'খ', 'গ', 'ঘ'] as const;
+
 export const LandingPageView: React.FC<LandingPageViewProps> = ({
   user,
   authLoading,
@@ -293,6 +375,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
   onDismissAuthError,
   theme,
   onToggleTheme,
+  accessPolicy = DEFAULT_ACCESS_POLICY,
   onSignIn,
   onEnterApp,
 }) => {
@@ -300,14 +383,22 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
   const [selectedStoryId, setSelectedStoryId] = useState<string>(SUCCESS_STORIES[0].id);
   const [activeGuidanceId, setActiveGuidanceId] = useState<GuidanceTab['id']>('routine');
   const [failedPortraits, setFailedPortraits] = useState<Record<string, boolean>>({});
+  const [sampleAnswers, setSampleAnswers] = useState<Record<string, number>>({});
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [legalModalTab, setLegalModalTab] = useState<LegalTab | null>(null);
 
   const selectedStory =
     SUCCESS_STORIES.find((item) => item.id === selectedStoryId) ?? SUCCESS_STORIES[0];
   const activeGuidance =
     GUIDANCE_TABS.find((tab) => tab.id === activeGuidanceId) ?? GUIDANCE_TABS[0];
 
-  const totalQuestionsBn = toBnDigits(QUESTION_BANK.length.toLocaleString('en-US'));
+  const totalQuestionsBn = toBnDigits(TOTAL_BUILT_IN_QUESTION_COUNT.toLocaleString('en-US'));
   const isDark = theme === 'dark';
+
+  const sampleAnsweredCount = Object.keys(sampleAnswers).length;
+  const sampleCorrectCount = LANDING_SAMPLE_QUIZ.filter(
+    (item) => sampleAnswers[item.id] === item.correctIndex
+  ).length;
 
   const scrollToSection = (sectionId: string) => {
     setMobileNavOpen(false);
@@ -592,19 +683,152 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
         </section>
 
         {/* ============================================================
+            SECTION 1B: INTERACTIVE 3-QUESTION LIVE SAMPLE QUIZ
+            ============================================================ */}
+        <section id="live-quiz" className="scroll-mt-24 space-y-6">
+          <div className="bio-card rounded-3xl p-6 sm:p-8 lg:p-10 space-y-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-1.5 max-w-2xl">
+                <p className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+                  লগইন ছাড়াই তাৎক্ষণিক যাচাই · লাইভ স্যাম্পল কুইজ
+                </p>
+                <h2 className="text-xl sm:text-2xl font-bold text-[#1D1336] dark:text-[#F4F0FF]">
+                  এখনই ৩টি মেডিকেল প্রশ্ন সমাধান করে আপনার প্রস্তুতি যাচাই করুন
+                </h2>
+                <p className="text-xs sm:text-sm text-[#554578] dark:text-[#B6ABD6]">
+                  সঠিক উত্তর নির্বাচন করলেই তাৎক্ষণিক ফলাফল ও পাঠ্যবই-ভিত্তিক ব্যাখ্যা দেখতে পাবেন।
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <div className="px-4 py-2 bio-subpanel rounded-xl text-xs font-mono-tabular">
+                  স্কোর:{' '}
+                  <strong className="text-[#6D4ACF] dark:text-[#C4B5FD]">
+                    {toBnDigits(sampleCorrectCount)} / {toBnDigits(LANDING_SAMPLE_QUIZ.length)}
+                  </strong>
+                  {sampleAnsweredCount > 0 && (
+                    <span className="text-[#554578] dark:text-[#B6ABD6]">
+                      {' '}· উত্তরিত {toBnDigits(sampleAnsweredCount)}টি
+                    </span>
+                  )}
+                </div>
+                {sampleAnsweredCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSampleAnswers({})}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold glass-btn-secondary text-[#1D1336] dark:text-[#F4F0FF] rounded-xl"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    রিসেট
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              {LANDING_SAMPLE_QUIZ.map((item, idx) => {
+                const picked = sampleAnswers[item.id];
+                const isDone = picked !== undefined;
+                return (
+                  <div
+                    key={item.id}
+                    className="bio-subpanel rounded-2xl p-5 flex flex-col justify-between space-y-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="text-[11px] font-semibold text-[#6D4ACF] dark:text-[#C4B5FD] font-mono-tabular">
+                        প্রশ্ন {toBnDigits(idx + 1)} · {item.subjectLabel}
+                      </div>
+                      <h3 className="text-sm sm:text-base font-bold text-[#1D1336] dark:text-[#F4F0FF] leading-snug">
+                        {item.question}
+                      </h3>
+
+                      <div className="space-y-2">
+                        {item.options.map((opt, optIdx) => {
+                          const isRight = optIdx === item.correctIndex;
+                          const isPicked = picked === optIdx;
+                          let cls = 'glass-option text-[#1D1336] dark:text-[#F4F0FF]';
+                          if (isDone) {
+                            if (isRight) cls = 'glass-option-correct font-semibold';
+                            else if (isPicked) cls = 'glass-option-wrong';
+                            else cls = 'glass-option-muted';
+                          }
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              disabled={isDone}
+                              onClick={() =>
+                                setSampleAnswers((prev) => ({ ...prev, [item.id]: optIdx }))
+                              }
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2 transition-all ${cls}`}
+                            >
+                              <span className="flex items-start gap-2">
+                                <span className="font-bold shrink-0">
+                                  {SAMPLE_OPTION_LABELS[optIdx]}.
+                                </span>
+                                <span>{opt}</span>
+                              </span>
+                              {isDone && isRight && (
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
+                              )}
+                              {isDone && isPicked && !isRight && (
+                                <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-300 shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {isDone ? (
+                      <div className="p-3 rounded-xl bg-white/75 dark:bg-[#191233]/80 border border-white/85 dark:border-white/10 text-xs text-[#3D2E5C] dark:text-[#D5CDF0] leading-relaxed">
+                        <strong className="text-[#6D4ACF] dark:text-[#C4B5FD]">ব্যাখ্যা:</strong>{' '}
+                        {item.explanation}
+                      </div>
+                    ) : (
+                      <div className="text-[11px] text-[#6B5B8E] dark:text-[#9E92C4]">
+                        {item.sourceLabel}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {sampleAnsweredCount === LANDING_SAMPLE_QUIZ.length && (
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-[#F3EEFF] to-white dark:from-[#261B4A] dark:to-[#181232] border border-[#C6B4F0] dark:border-violet-400/30 flex flex-wrap items-center justify-between gap-4">
+                <div className="text-xs sm:text-sm font-semibold text-[#1D1336] dark:text-[#F4F0FF]">
+                  দারুণ! আপনি {toBnDigits(LANDING_SAMPLE_QUIZ.length)}টির মধ্যে{' '}
+                  {toBnDigits(sampleCorrectCount)}টি সঠিক উত্তর দিয়েছেন — এবার {totalQuestionsBn}+ প্রশ্নের পূর্ণাঙ্গ অধ্যায়ভিত্তিক অনুশীলন শুরু করুন।
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onEnterApp('practice')}
+                  className="glass-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl shrink-0"
+                >
+                  পূর্ণাঙ্গ প্র্যাকটিসে যান
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ============================================================
             SECTION 2: MBBS SUCCESS STORIES (PROOF & TESTIMONIALS)
             ============================================================ */}
         <section id="stories" className="scroll-mt-24 space-y-8">
           <div className="max-w-2xl space-y-2.5">
             <p className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
-              ০১. বাস্তব অভিজ্ঞতা ও সাফল্য
+              ০১. প্রস্তুতির আদর্শ মডেল ও রুটিন
             </p>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#1D1336] dark:text-[#F4F0FF]">
-              এমবিবিএস পড়ুয়াদের সাদা অ্যাপ্রোন অর্জনের গল্প
+              এমবিবিএস পড়ুয়াদের সাদা অ্যাপ্রোন অর্জনের আদর্শ কৌশল
             </h2>
             <p className="text-sm sm:text-base text-[#554578] dark:text-[#B6ABD6] leading-relaxed">
-              দেশের সরকারি মেডিকেল কলেজের শিক্ষার্থীরা কীভাবে শুরুর জড়তা কাটিয়ে, ভুল বিশ্লেষণ ও
-              সময়নিষ্ঠ পরীক্ষার মাধ্যমে কাঙ্ক্ষিত মেধাতালিকায় জায়গা করে নিয়েছেন—তাঁদের গল্প ও কৌশল জানুন।
+              প্রস্তুতির আদর্শ কৌশল বোঝাতে তৈরি বাস্তবসম্মত কেস-স্টাডি ও রুটিন — কীভাবে শুরুর
+              জড়তা কাটিয়ে, ভুল বিশ্লেষণ ও সময়নিষ্ঠ পরীক্ষার মাধ্যমে শীর্ষ মেধাতালিকায় জায়গা করে
+              নেওয়া যায়, নিচের ৩টি মডিউল থেকে তা দেখুন।
             </p>
           </div>
 
@@ -859,40 +1083,205 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
             </div>
           </div>
         </section>
+
+        {/* ============================================================
+            SECTION 5: TRANSPARENT PRICING & TRIAL PLANS
+            ============================================================ */}
+        <section id="pricing" className="scroll-mt-24 space-y-8">
+          <div className="max-w-2xl space-y-2.5">
+            <p className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+              ০৪. স্বচ্ছ সাবস্ক্রিপশন ও ফ্রি ট্রায়াল
+            </p>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#1D1336] dark:text-[#F4F0FF]">
+              বিনামূল্যে যাচাই করে তারপর সম্পূর্ণ প্রো প্ল্যান নিন
+            </h2>
+            <p className="text-sm sm:text-base text-[#554578] dark:text-[#B6ABD6] leading-relaxed">
+              কোনো কার্ড বা গোপন চার্জ নেই — গুগলে সাইন-ইন করে ফ্রি ট্রায়ালে প্রশ্ন ব্যাংক ও মডেল
+              টেস্ট যাচাই করার পর মাত্র একবার বিকাশ বা নগদ পেমেন্টে ১ বছরের প্রো এক্সেস নিতে পারবেন।
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bio-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#6D4ACF] dark:text-[#C4B5FD]">
+                    ফ্রি ট্রায়াল ও বেসিক
+                  </span>
+                  <span className="text-xs font-mono-tabular text-[#554578] dark:text-[#B6ABD6]">
+                    {toBnDigits(accessPolicy.trialDurationDays)} দিন ফ্রি ট্রায়াল
+                  </span>
+                </div>
+                <div className="text-3xl font-bold font-mono-tabular text-[#1D1336] dark:text-[#F4F0FF]">
+                  ০ টাকা
+                </div>
+                <ul className="space-y-2.5 text-xs sm:text-sm text-[#4B3B6E] dark:text-[#C5BCE2]">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#6D4ACF] dark:text-[#A78BFA] shrink-0 mt-0.5" />
+                    <span>
+                      গুগল সাইন-ইনে প্রথম {toBnDigits(accessPolicy.trialDurationDays)} দিন পূর্ণাঙ্গ ফিচার যাচাই
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#6D4ACF] dark:text-[#A78BFA] shrink-0 mt-0.5" />
+                    <span>
+                      দৈনিক {toBnDigits(accessPolicy.freeDailyQuestionLimit)}টি প্র্যাকটিস প্রশ্ন এবং{' '}
+                      {toBnDigits(accessPolicy.freeQuestionBankLimit)}টি প্রশ্ন ব্যাংক প্রিভিউ
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#6D4ACF] dark:text-[#A78BFA] shrink-0 mt-0.5" />
+                    <span>
+                      ফ্রি {toBnDigits(accessPolicy.freeVisualLessonLimit)}টি ইনফোগ্রাফ-ভিডিও ও ড্যাশবোর্ড ট্র্যাকিং
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                onClick={user ? () => onEnterApp('dashboard') : onSignIn}
+                className="w-full py-3 px-4 text-xs sm:text-sm font-semibold glass-btn-secondary text-[#1D1336] dark:text-[#F4F0FF] rounded-2xl"
+              >
+                {user ? 'ড্যাশবোর্ডে প্রবেশ করুন' : 'গুগল দিয়ে ফ্রি ট্রায়াল শুরু করুন'}
+              </button>
+            </div>
+
+            <div className="glass-hero-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6 ring-2 ring-[#6D4ACF]/55 dark:ring-[#A78BFA]/55">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6D4ACF] dark:text-[#C4B5FD]">
+                    <Crown className="w-4 h-4" />
+                    পূর্ণাঙ্গ অ্যাডমিশন প্রো
+                  </span>
+                  <span className="text-xs font-mono-tabular font-semibold text-emerald-700 dark:text-emerald-300">
+                    {toBnDigits(accessPolicy.proDurationDays)} দিন আনলিমিটেড
+                  </span>
+                </div>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl sm:text-4xl font-bold font-mono-tabular text-[#1D1336] dark:text-[#F4F0FF]">
+                    {toBnDigits(accessPolicy.proPriceBdt)} টাকা
+                  </span>
+                  <span className="text-xs text-[#554578] dark:text-[#B6ABD6]">
+                    / এককালীন ({toBnDigits(accessPolicy.proDurationDays)} দিন)
+                  </span>
+                </div>
+                <ul className="space-y-2.5 text-xs sm:text-sm text-[#3D2E5C] dark:text-[#D5CDF0]">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <span>
+                      সব বিষয়ের {totalQuestionsBn}+ বোর্ড, বিগত MBBS/BDS ও এক্সক্লুসিভ MCQ আনলিমিটেড
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <span>
+                      আনলিমিটেড ১০০ নম্বরের OMR মডেল টেস্ট, ভুলের স্পেসড রিভিশন ও ফ্ল্যাশকার্ড
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <span>
+                      AI টিউটরের সহজ বাংলা ব্যাখ্যা, শর্টকাট ট্রিক, সব ইনফোগ্রাফ-ভিডিও ও প্রিন্টযোগ্য ওয়ার্কশীট
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onEnterApp('dashboard')}
+                className="w-full py-3 px-4 text-xs sm:text-sm font-semibold glass-btn-primary rounded-2xl inline-flex items-center justify-center gap-2"
+              >
+                <span>এখনই প্রো এক্সেস আনলক করুন</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================
+            SECTION 6: FAQ ACCORDION
+            ============================================================ */}
+        <section id="faq" className="scroll-mt-24 space-y-8">
+          <div className="max-w-2xl space-y-2.5">
+            <p className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+              ০৫. সাধারণ জিজ্ঞাসা (FAQ)
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D1336] dark:text-[#F4F0FF]">
+              শিক্ষার্থী ও অভিভাবকদের সচরাচর জিজ্ঞাসিত প্রশ্ন
+            </h2>
+          </div>
+
+          <div className="space-y-3">
+            {FAQ_ITEMS.map((item, idx) => {
+              const isOpen = openFaqIdx === idx;
+              return (
+                <div key={item.q} className="bio-card rounded-2xl overflow-hidden">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                    className="w-full text-left px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-sm sm:text-base font-semibold text-[#1D1336] dark:text-[#F4F0FF]"
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 shrink-0 text-[#6D4ACF] dark:text-[#C4B5FD] transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-5 sm:px-6 pb-5 pt-1 text-xs sm:text-sm text-[#4B3B6E] dark:text-[#C5BCE2] leading-relaxed border-t border-white/60 dark:border-white/10">
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
       </main>
 
-      {/* Quiet Footer */}
+      {/* Quiet Footer with Support, Install & Legal Modal Links */}
       <footer className="relative z-10 border-t border-white/80 dark:border-white/10 bg-white/55 dark:bg-[#100B20]/75 backdrop-blur-xl mt-12 transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#554578] dark:text-[#B6ABD6]">
-          <span className="inline-flex items-center gap-2.5">
-            <BrandLogo size="sm" />
-            <span>
-              <strong className="font-bold text-[#1D1336] dark:text-[#F4F0FF]">{BRAND_NAME}</strong>
-              {' · '}বাংলাদেশের মেডিকেল ও ডেন্টাল ভর্তি প্রস্তুতি প্ল্যাটফর্ম
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#554578] dark:text-[#B6ABD6]">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-2.5">
+              <BrandLogo size="sm" />
+              <span>
+                <strong className="font-bold text-[#1D1336] dark:text-[#F4F0FF]">{BRAND_NAME}</strong>
+                {' · '}বাংলাদেশের মেডিকেল ও ডেন্টাল ভর্তি প্রস্তুতি প্ল্যাটফর্ম
+              </span>
             </span>
-          </span>
+            <p className="text-[11px] text-[#6B5B8E] dark:text-[#A598C9]">
+              হেল্পলাইন ও পেমেন্ট সাপোর্ট: প্রতিদিন সকাল ৯টা – রাত ১০টা (সাপোর্ট অ্যাপের ভেতরেই যুক্ত)
+            </p>
+          </div>
 
-          <div className="flex flex-wrap items-center gap-5">
-            <a
-              href="#stories"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection('stories');
-              }}
+          <div className="flex flex-wrap items-center gap-4">
+            <PWAInstallButton />
+            <button
+              type="button"
+              onClick={() => setLegalModalTab('privacy')}
               className="hover:text-[#1D1336] dark:hover:text-white transition-colors"
             >
-              সফলতার গল্প
-            </a>
-            <a
-              href="#guidance"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection('guidance');
-              }}
+              গোপনীয়তা নীতি
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalModalTab('terms')}
               className="hover:text-[#1D1336] dark:hover:text-white transition-colors"
             >
-              প্রস্তুতি নির্দেশনা
-            </a>
+              ব্যবহারের শর্তাবলি
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalModalTab('refund')}
+              className="hover:text-[#1D1336] dark:hover:text-white transition-colors"
+            >
+              রিফান্ড নীতি
+            </button>
             <button
               type="button"
               onClick={onToggleTheme}
@@ -905,6 +1294,95 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
           </div>
         </div>
       </footer>
+
+      {legalModalTab && (
+        <div
+          className="fixed inset-0 z-50 bg-[#1D1336]/55 dark:bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setLegalModalTab(null)}
+        >
+          <div
+            className="bio-card rounded-2xl max-w-xl w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#1D1336] dark:text-[#F4F0FF]">
+                <ShieldCheck className="w-4 h-4 text-[#6D4ACF] dark:text-[#C4B5FD]" />
+                <span>WHITE COAT ACADEMY · নীতিমালা ও তথ্য</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLegalModalTab(null)}
+                className="p-1.5 rounded-lg glass-btn-secondary text-[#554578] dark:text-[#B6ABD6]"
+                aria-label="বন্ধ করুন"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="glass-segment-track flex gap-1 p-1 rounded-xl">
+              {(
+                [
+                  { id: 'privacy', label: 'গোপনীয়তা নীতি' },
+                  { id: 'terms', label: 'ব্যবহারের শর্তাবলি' },
+                  { id: 'refund', label: 'রিফান্ড নীতি' },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setLegalModalTab(t.id)}
+                  className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
+                    legalModalTab === t.id
+                      ? 'glass-segment-active'
+                      : 'text-[#554578] dark:text-[#B6ABD6]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="bio-subpanel rounded-xl p-4 text-xs sm:text-sm text-[#3D2E5C] dark:text-[#D5CDF0] leading-relaxed space-y-2.5">
+              {legalModalTab === 'privacy' && (
+                <>
+                  <p>
+                    আপনার গুগল অ্যাকাউন্টের নাম, ইমেইল ও অধ্যয়নের প্রগ্রেস শুধুমাত্র আপনার নিজের
+                    শেখার ইতিহাস (ড্যাশবোর্ড, বুকমার্ক ও ভুলের ভান্ডার) সংরক্ষণের কাজে ব্যবহৃত হয়।
+                  </p>
+                  <p>
+                    আমরা কোনো তৃতীয় পক্ষের কাছে শিক্ষার্থীর ব্যক্তিগত তথ্য বা নম্বর বিক্রি বা শেয়ার
+                    করি না। পেমেন্ট ভেরিফিকেশনের TrxID কেবল অনুমোদিত এডমিন যাচাইয়ের জন্য সংরক্ষিত থাকে।
+                  </p>
+                </>
+              )}
+              {legalModalTab === 'terms' && (
+                <>
+                  <p>
+                    WHITE COAT ACADEMY-র সকল MCQ, ব্যাখ্যা, ইনফোগ্রাফ ও ওয়ার্কশীট ব্যক্তিগত
+                    শিক্ষামূলক অনুশীলনের জন্য প্রদত্ত। বাণিজ্যিক পুনঃপ্রকাশ বা কপি করা অনুমোদিত নয়।
+                  </p>
+                  <p>
+                    একটি প্রো অ্যাকাউন্ট একক শিক্ষার্থীর ব্যবহারের জন্য নির্ধারিত। পরীক্ষামূলক ডেটা ও
+                    প্রশ্নগুলো নিয়মিত হালনাগাদ করা হয়।
+                  </p>
+                </>
+              )}
+              {legalModalTab === 'refund' && (
+                <>
+                  <p>
+                    শিক্ষার্থীরা প্রথমে বিনামূল্যে বা {toBnDigits(accessPolicy.trialDurationDays)} দিনের
+                    ট্রায়ালে সম্পূর্ণ প্ল্যাটফর্ম যাচাই করে তারপর প্রো প্ল্যানে এনরোল করতে পারেন।
+                  </p>
+                  <p>
+                    ভুলবশত ডাবল পেমেন্ট হলে বা পেমেন্ট যাচাইয়ের আগেই বাতিল করতে চাইলে ২৪ ঘণ্টার মধ্যে
+                    একই প্রেরক নম্বর ও TrxID উল্লেখ করে জানালে পুরো অর্থ ফেরত দেওয়া হবে।
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

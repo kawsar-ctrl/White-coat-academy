@@ -149,6 +149,34 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidQuestionReport(data, reportId) {
+      return data.keys().hasAll([
+          'id', 'questionId', 'subjectId', 'chapterId', 'questionPreview',
+          'reason', 'details', 'reporterUid', 'reporterName', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'questionId', 'subjectId', 'chapterId', 'questionPreview',
+          'reason', 'details', 'reporterUid', 'reporterName', 'status',
+          'adminNote', 'resolvedByUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidShortId(data.id, 80)
+        && data.id == reportId
+        && isValidShortId(data.questionId, 80)
+        && isValidSubjectId(data.subjectId)
+        && isValidShortId(data.chapterId, 80)
+        && data.questionPreview is string && data.questionPreview.size() >= 1 && data.questionPreview.size() <= 240
+        && data.reason in ['wrong_answer', 'typo_question', 'wrong_explanation', 'wrong_option', 'duplicate_or_unclear']
+        && data.details is string && data.details.size() <= 400
+        && isValidId(data.reporterUid)
+        && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 120
+        && data.status in ['pending', 'resolved', 'dismissed']
+        && (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300))
+        && (!('resolvedByUid' in data) || isValidId(data.resolvedByUid))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidTopicStat(data, userId, topicKey) {
       return data.keys().hasAll([
           'userId', 'topicKey', 'subjectId', 'chapterId', 'attempted', 'correct', 'wrong', 'totalTimeSec', 'lastPracticedAt'
@@ -816,6 +844,42 @@ service cloud.firestore {
           && existing().userId == request.auth.uid
           && existing().status == 'pending')
         || (isSuperAdmin() && isValidShortId(requestId, 80));
+    }
+
+    // --- Student MCQ Error Reports ---
+    match /questionReports/{reportId} {
+      allow get: if isValidShortId(reportId, 80)
+        && (isSuperAdmin() || (isSignedIn() && existing().reporterUid == request.auth.uid));
+
+      allow list: if (isSignedIn() && resource.data.reporterUid == request.auth.uid) || isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidShortId(reportId, 80)
+        && isValidQuestionReport(incoming(), reportId)
+        && incoming().reporterUid == request.auth.uid
+        && incoming().status == 'pending'
+        && !('adminNote' in incoming())
+        && !('resolvedByUid' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSuperAdmin()
+        && isValidShortId(reportId, 80)
+        && isValidQuestionReport(incoming(), reportId)
+        && incoming().id == existing().id
+        && incoming().questionId == existing().questionId
+        && incoming().reporterUid == existing().reporterUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNote', 'resolvedByUid', 'updatedAt'
+        ]);
+
+      allow delete: if (isVerifiedUser()
+          && isValidShortId(reportId, 80)
+          && existing().reporterUid == request.auth.uid
+          && existing().status == 'pending')
+        || (isSuperAdmin() && isValidShortId(reportId, 80));
     }
   }
 }

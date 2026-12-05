@@ -8,7 +8,9 @@ import {
   Crown,
   Eye,
   EyeOff,
+  Flag,
   GraduationCap,
+  Loader2,
   Lock,
   PlayCircle,
   Search,
@@ -23,12 +25,16 @@ import {
   BOARD_LABELS,
   BOARD_NAMES,
   BOARD_YEAR_LABELS,
+  BUILT_IN_SUBJECT_COUNTS,
   PAST_EXAM_SESSIONS,
-  QUESTION_BANK,
+  TOTAL_BUILT_IN_QUESTION_COUNT,
+  loadAllQuestions,
+  loadSubjectQuestions,
   shuffleArray,
 } from '../data/questions';
 import { BoardId, BookmarkRecord, McqQuestion, ResolvedUserAccess, SubjectId } from '../types/learning';
 import { GlassTiltCard } from './GlassTiltCard';
+import { AiDoubtSolverPanel } from './AiDoubtSolverPanel';
 
 export type QuestionBankSection = 'board' | 'admission';
 
@@ -47,6 +53,7 @@ interface QuestionBankViewProps {
   onToggleBookmark: (question: McqQuestion) => void;
   onOpenVisualLesson: (visualLessonId: string) => void;
   onStartPastYearModelTest: () => void;
+  onReportQuestion?: (question: McqQuestion) => void;
 }
 
 const OPTION_LABELS = ['ক', 'খ', 'গ', 'ঘ'] as const;
@@ -77,6 +84,7 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
   onToggleBookmark,
   onOpenVisualLesson,
   onStartPastYearModelTest,
+  onReportQuestion,
 }) => {
   const [bankSection, setBankSection] = useState<QuestionBankSection>(initialSection);
 
@@ -103,11 +111,33 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
   const [elapsedSec, setElapsedSec] = useState(0);
   const [timerPaused, setTimerPaused] = useState(false);
 
+  const [loadedBuiltIn, setLoadedBuiltIn] = useState<McqQuestion[]>([]);
+  const [loadingQuestions, setLoadingQuestions] = useState<boolean>(true);
+
   const listTopRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setBankSection(initialSection);
   }, [initialSection]);
+
+  useEffect(() => {
+    let active = true;
+    setLoadingQuestions(true);
+    const loader =
+      subjectFilter === 'all' ? loadAllQuestions() : loadSubjectQuestions(subjectFilter);
+    void loader
+      .then((list) => {
+        if (!active) return;
+        setLoadedBuiltIn(list);
+      })
+      .finally(() => {
+        if (!active) return;
+        setLoadingQuestions(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [subjectFilter]);
 
   useEffect(() => {
     if (timerPaused) return;
@@ -118,8 +148,8 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
   }, [timerPaused]);
 
   const allQuestions = useMemo(
-    () => (extraQuestions.length > 0 ? [...extraQuestions, ...QUESTION_BANK] : QUESTION_BANK),
-    [extraQuestions]
+    () => (extraQuestions.length > 0 ? [...extraQuestions, ...loadedBuiltIn] : loadedBuiltIn),
+    [extraQuestions, loadedBuiltIn]
   );
 
   // Partition allQuestions cleanly into the 2 sections
@@ -668,9 +698,13 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
             className="px-3 py-2 text-xs font-medium rounded-xl glass-input text-[#1D1336] dark:text-[#F4F0FF]"
             aria-label="বিষয় ফিল্টার"
           >
-            <option value="all">সকল বিষয় ({toBnDigits(sectionPool.length)})</option>
+            <option value="all">
+              সকল বিষয় ({toBnDigits(TOTAL_BUILT_IN_QUESTION_COUNT + extraQuestions.length)})
+            </option>
             {SUBJECTS.map((sub) => {
-              const cnt = sectionPool.filter((q) => q.subjectId === sub.id).length;
+              const cnt =
+                BUILT_IN_SUBJECT_COUNTS[sub.id] +
+                extraQuestions.filter((q) => q.subjectId === sub.id).length;
               return (
                 <option key={sub.id} value={sub.id}>
                   {sub.nameBn} ({toBnDigits(cnt)})
@@ -712,7 +746,17 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
 
       {/* Question Bank List */}
       <div ref={listTopRef} />
-      {visibleQuestions.length === 0 ? (
+      {loadingQuestions && loadedBuiltIn.length === 0 ? (
+        <div className="bio-card rounded-2xl p-12 text-center space-y-3">
+          <Loader2 className="w-8 h-8 animate-spin text-[#6D4ACF] dark:text-[#C4B5FD] mx-auto" />
+          <div className="text-base font-semibold text-[#1D1336] dark:text-[#F4F0FF]">
+            প্রশ্ন ব্যাংক লোড হচ্ছে...
+          </div>
+          <p className="text-xs text-[#554578] dark:text-[#B6ABD6]">
+            ১,১১,০০০+ প্রশ্নের ডেটাবেস থেকে নির্বাচিত প্রশ্ন প্রস্তুত করা হচ্ছে।
+          </p>
+        </div>
+      ) : visibleQuestions.length === 0 ? (
         <div className="bio-card rounded-2xl p-10 text-center space-y-3">
           <div className="text-base font-semibold text-[#1D1336] dark:text-[#F4F0FF]">
             নির্বাচিত ফিল্টারে কোনো প্রশ্ন পাওয়া যায়নি
@@ -808,18 +852,31 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
                     <span>{getChapterById(q.chapterId)?.nameBn}</span>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onToggleBookmark(q)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-xl border transition-all ${
-                      bookmarks[q.id]
-                        ? 'bg-amber-50/90 dark:bg-amber-950/60 border-amber-300 dark:border-amber-400/40 text-amber-900 dark:text-amber-200 shadow-[0_2px_0_rgba(217,119,6,0.22)]'
-                        : 'glass-btn-secondary text-[#554578] dark:text-[#B6ABD6]'
-                    }`}
-                  >
-                    <Bookmark className="w-3.5 h-3.5" />
-                    {bookmarks[q.id] ? 'সংরক্ষিত' : 'বুকমার্ক'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onReportQuestion && (
+                      <button
+                        type="button"
+                        onClick={() => onReportQuestion(q)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-xl glass-btn-secondary text-rose-700 dark:text-rose-300"
+                        title="প্রশ্ন বা উত্তরে কোনো ভুল থাকলে জানান"
+                      >
+                        <Flag className="w-3.5 h-3.5" />
+                        ভুল জানান
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onToggleBookmark(q)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-xl border transition-all ${
+                        bookmarks[q.id]
+                          ? 'bg-amber-50/90 dark:bg-amber-950/60 border-amber-300 dark:border-amber-400/40 text-amber-900 dark:text-amber-200 shadow-[0_2px_0_rgba(217,119,6,0.22)]'
+                          : 'glass-btn-secondary text-[#554578] dark:text-[#B6ABD6]'
+                      }`}
+                    >
+                      <Bookmark className="w-3.5 h-3.5" />
+                      {bookmarks[q.id] ? 'সংরক্ষিত' : 'বুকমার্ক'}
+                    </button>
+                  </div>
                 </div>
 
                 <h2 className="text-base sm:text-lg font-semibold text-[#1D1336] dark:text-[#F4F0FF] leading-relaxed">
@@ -868,23 +925,26 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
                 </div>
 
                 {showSolution && (
-                  <div className="bio-subpanel rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
-                        ব্যাখ্যা · {q.reference}
+                  <div className="bio-subpanel rounded-xl p-4 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+                          ব্যাখ্যা · {q.reference}
+                        </div>
+                        <p className="text-xs sm:text-sm text-[#1D1336] dark:text-[#F4F0FF] leading-relaxed">
+                          {q.explanation}
+                        </p>
                       </div>
-                      <p className="text-xs sm:text-sm text-[#1D1336] dark:text-[#F4F0FF] leading-relaxed">
-                        {q.explanation}
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => onOpenVisualLesson(q.visualLessonId)}
+                        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD] glass-btn-secondary rounded-xl"
+                      >
+                        <PlayCircle className="w-3.5 h-3.5" />
+                        ভিডিও ও ইনফোগ্রাফ
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onOpenVisualLesson(q.visualLessonId)}
-                      className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD] glass-btn-secondary rounded-xl"
-                    >
-                      <PlayCircle className="w-3.5 h-3.5" />
-                      ভিডিও ও ইনফোগ্রাফ
-                    </button>
+                    <AiDoubtSolverPanel question={q} studentPickedIndex={userPick} />
                   </div>
                 )}
               </article>

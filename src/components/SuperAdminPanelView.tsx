@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Flag,
   HelpCircle,
   Image as ImageIcon,
   Layers,
@@ -45,6 +46,7 @@ import {
   InfographicLayoutStyle,
   InfographicNodeItem,
   ManualUserCreateInput,
+  QuestionReportRecord,
   SubjectId,
   TargetExam,
   WorksheetDifficulty,
@@ -54,8 +56,16 @@ import {
 import { GlassTiltCard } from './GlassTiltCard';
 import { AdminUserManagementTab } from './AdminUserManagementTab';
 import { AdminAccessManagementTab } from './AdminAccessManagementTab';
+import { AdminReportsTab } from './AdminReportsTab';
 
-type AdminContentTab = 'infographic' | 'video' | 'question' | 'worksheet' | 'users' | 'access';
+type AdminContentTab =
+  | 'infographic'
+  | 'video'
+  | 'question'
+  | 'worksheet'
+  | 'users'
+  | 'access'
+  | 'reports';
 
 interface SuperAdminPanelViewProps {
   user: User | null;
@@ -118,6 +128,12 @@ interface SuperAdminPanelViewProps {
     options?: { adminNote?: string; durationDays?: number }
   ) => Promise<void>;
   onSetUserAccessTier: (uid: string, tier: AccessTier, durationDays?: number) => Promise<void>;
+  questionReports?: QuestionReportRecord[];
+  onResolveQuestionReport?: (
+    reportId: string,
+    status: 'resolved' | 'dismissed',
+    adminNote?: string
+  ) => Promise<void>;
 }
 
 const OPTION_LABELS = ['ক', 'খ', 'গ', 'ঘ'] as const;
@@ -169,11 +185,17 @@ export const SuperAdminPanelView: React.FC<SuperAdminPanelViewProps> = ({
   onSaveAccessPolicy,
   onReviewEnrollmentRequest,
   onSetUserAccessTier,
+  questionReports = [],
+  onResolveQuestionReport,
 }) => {
   const [activeTab, setActiveTab] = useState<AdminContentTab>('infographic');
   const pendingEnrollmentCount = useMemo(
     () => enrollmentRequests.filter((r) => r.status === 'pending').length,
     [enrollmentRequests]
+  );
+  const pendingReportCount = useMemo(
+    () => questionReports.filter((r) => r.status === 'pending').length,
+    [questionReports]
   );
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -769,9 +791,9 @@ export const SuperAdminPanelView: React.FC<SuperAdminPanelViewProps> = ({
           )}
         </div>
 
-        {/* 6 Summary KPI Tiles (Only visible after Super Admin sign-in) */}
+        {/* 7 Summary KPI Tiles (Only visible after Admin sign-in) */}
         {isCloudSuperAdmin && (
-        <div className="relative grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 mt-5">
+        <div className="relative grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3.5 mt-5">
           {[
             {
               tab: 'infographic' as const,
@@ -817,6 +839,13 @@ export const SuperAdminPanelView: React.FC<SuperAdminPanelViewProps> = ({
               subLabel: `${toBnDigits(accessPolicy.trialDurationDays)} দিন ফ্রি · ${toBnDigits(accessPolicy.proPriceBdt)}৳ প্রো`,
               icon: Sliders,
             },
+            {
+              tab: 'reports' as const,
+              label: 'প্রশ্ন রিপোর্ট',
+              total: pendingReportCount,
+              subLabel: `মোট: ${toBnDigits(questionReports.length)}টি`,
+              icon: Flag,
+            },
           ].map((stat) => {
             const Icon = stat.icon;
             return (
@@ -852,7 +881,7 @@ export const SuperAdminPanelView: React.FC<SuperAdminPanelViewProps> = ({
       {isCloudSuperAdmin && (
       <>
       {/* Primary Admin Segmented Tabs */}
-      <div className="glass-segment-track grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 p-1.5 rounded-2xl">
+      <div className="glass-segment-track grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 p-1.5 rounded-2xl">
         {(
           [
             { id: 'infographic', label: 'ইনফোগ্রাফ যোগ করুন', icon: Layers },
@@ -867,6 +896,14 @@ export const SuperAdminPanelView: React.FC<SuperAdminPanelViewProps> = ({
                   ? `অ্যাক্সেস ও প্ল্যান (${toBnDigits(pendingEnrollmentCount)})`
                   : 'অ্যাক্সেস ও প্ল্যান',
               icon: Sliders,
+            },
+            {
+              id: 'reports',
+              label:
+                pendingReportCount > 0
+                  ? `প্রশ্ন রিপোর্ট (${toBnDigits(pendingReportCount)})`
+                  : 'প্রশ্ন রিপোর্ট',
+              icon: Flag,
             },
           ] as const
         ).map((tab) => {
@@ -892,7 +929,12 @@ export const SuperAdminPanelView: React.FC<SuperAdminPanelViewProps> = ({
         })}
       </div>
 
-      {activeTab === 'access' ? (
+      {activeTab === 'reports' ? (
+        <AdminReportsTab
+          reports={questionReports}
+          onResolve={onResolveQuestionReport}
+        />
+      ) : activeTab === 'access' ? (
         <AdminAccessManagementTab
           currentUser={user}
           isBootstrappedAdmin={isBootstrappedSuperAdmin(user)}

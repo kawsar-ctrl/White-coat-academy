@@ -848,3 +848,34 @@
     0 2px 8px -2px rgba(109, 74, 207, 0.25);
 }
 
+/* ============================================================
+   Clean Print Styles for Exam Scorecard
+   ============================================================ */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+  }
+  header,
+  footer,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  .bio-canvas-bg {
+    background: #FFFFFF !important;
+  }
+  .bio-card,
+  .bio-subpanel,
+  .glass-hero-card {
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid #D1D5DB !important;
+    color: #111827 !important;
+  }
+  .print-scorecard-only {
+    break-inside: avoid;
+  }
+}

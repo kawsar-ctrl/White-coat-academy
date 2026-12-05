@@ -7,7 +7,9 @@ import {
   Crown,
   Eye,
   EyeOff,
+  Flag,
   Layers,
+  Loader2,
   Lock,
   PlayCircle,
   RotateCcw,
@@ -16,8 +18,15 @@ import {
 } from 'lucide-react';
 import { DigitalTimer } from './DigitalTimer';
 import { GlassTiltCard } from './GlassTiltCard';
+import { AiDoubtSolverPanel } from './AiDoubtSolverPanel';
 import { CHAPTERS, SUBJECTS, getChapterById, getSubjectById } from '../data/curriculum';
-import { QUESTION_BANK, shuffleArray } from '../data/questions';
+import {
+  BUILT_IN_SUBJECT_COUNTS,
+  TOTAL_BUILT_IN_QUESTION_COUNT,
+  loadAllQuestions,
+  loadSubjectQuestions,
+  shuffleArray,
+} from '../data/questions';
 import { BookmarkRecord, HscLevel, McqQuestion, ResolvedUserAccess, SubjectId } from '../types/learning';
 
 interface PracticeViewProps {
@@ -35,6 +44,7 @@ interface PracticeViewProps {
   ) => void;
   onToggleBookmark: (question: McqQuestion) => void;
   onOpenVisualLesson: (visualLessonId: string) => void;
+  onReportQuestion?: (question: McqQuestion) => void;
 }
 
 const OPTION_LABELS = ['ক', 'খ', 'গ', 'ঘ'] as const;
@@ -54,6 +64,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   onRecordAnswer,
   onToggleBookmark,
   onOpenVisualLesson,
+  onReportQuestion,
 }) => {
   const [selectedSubject, setSelectedSubject] = useState<SubjectId | 'all'>(initialSubjectId);
   const [selectedLevel, setSelectedLevel] = useState<HscLevel | 'all'>('all');
@@ -63,6 +74,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [isRandomOrder, setIsRandomOrder] = useState(true);
   const [batchLimit, setBatchLimit] = useState<15 | 25 | 40 | 100 | 'all'>(25);
   const [shuffleSeed, setShuffleSeed] = useState(1);
+
+  const [loadedBuiltIn, setLoadedBuiltIn] = useState<McqQuestion[]>([]);
+  const [loadingQuestions, setLoadingQuestions] = useState(true);
 
   const [practiceMode, setPracticeMode] = useState<'mcq' | 'flashcard'>('mcq');
   const [limitReachedNotice, setLimitReachedNotice] = useState(false);
@@ -100,6 +114,34 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     setSelectedChapter(initialChapterId);
   }, [initialChapterId]);
 
+  // Lazy-load only the selected subject (or all subjects when selectedSubject === 'all')
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingQuestions(true);
+    const loader =
+      selectedSubject === 'all'
+        ? loadAllQuestions()
+        : loadSubjectQuestions(selectedSubject);
+    void loader
+      .then((qs) => {
+        if (!cancelled) setLoadedBuiltIn(qs);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingQuestions(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedSubject]);
+
+  const extraSubjectCounts = useMemo(() => {
+    const counts: Partial<Record<SubjectId, number>> = {};
+    for (const q of extraQuestions) {
+      counts[q.subjectId] = (counts[q.subjectId] || 0) + 1;
+    }
+    return counts;
+  }, [extraQuestions]);
+
   const availableChapters = useMemo(() => {
     return CHAPTERS.filter((ch) => {
       if (selectedSubject !== 'all' && ch.subjectId !== selectedSubject) return false;
@@ -109,8 +151,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   }, [selectedSubject, selectedLevel]);
 
   const allQuestions = useMemo(
-    () => (extraQuestions.length > 0 ? [...extraQuestions, ...QUESTION_BANK] : QUESTION_BANK),
-    [extraQuestions]
+    () => (extraQuestions.length > 0 ? [...extraQuestions, ...loadedBuiltIn] : loadedBuiltIn),
+    [extraQuestions, loadedBuiltIn]
   );
 
   const matchingPool = useMemo(() => {
@@ -380,10 +422,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 : 'glass-btn-secondary text-[#1D1336] dark:text-[#F4F0FF]'
             }`}
           >
-            সকল বিষয় ({allQuestions.length})
+            সকল বিষয় ({TOTAL_BUILT_IN_QUESTION_COUNT + extraQuestions.length})
           </button>
           {SUBJECTS.map((sub) => {
-            const count = allQuestions.filter((q) => q.subjectId === sub.id).length;
+            const count =
+              (BUILT_IN_SUBJECT_COUNTS[sub.id] || 0) + (extraSubjectCounts[sub.id] || 0);
             return (
               <button
                 key={sub.id}
@@ -490,7 +533,19 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       </div>
 
       {/* Main Question Stage */}
-      {!activeQuestion ? (
+      {loadingQuestions && loadedBuiltIn.length === 0 ? (
+        <div className="bio-card rounded-2xl p-12 text-center space-y-3">
+          <Loader2 className="w-8 h-8 animate-spin text-[#6D4ACF] dark:text-[#C4B5FD] mx-auto" />
+          <div className="text-base font-bold text-[#1D1336] dark:text-[#F4F0FF]">
+            প্রশ্ন ব্যাংক লোড হচ্ছে...
+          </div>
+          <p className="text-xs text-[#554578] dark:text-[#B6ABD6]">
+            {selectedSubject === 'all'
+              ? 'সকল বিষয়ের প্রশ্ন প্রস্তুত করা হচ্ছে...'
+              : `${getSubjectById(selectedSubject)?.nameBn || ''} প্রশ্ন প্রস্তুত করা হচ্ছে...`}
+          </p>
+        </div>
+      ) : !activeQuestion ? (
         <div className="bio-card rounded-2xl p-10 text-center space-y-3">
           <div className="text-base font-semibold text-[#1D1336] dark:text-[#F4F0FF]">
             নির্বাচিত ফিল্টারে কোনো প্রশ্ন পাওয়া যায়নি
@@ -536,18 +591,30 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onToggleBookmark(activeQuestion)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl border transition-all ${
-                  bookmarks[activeQuestion.id]
-                    ? 'bg-amber-50/90 dark:bg-amber-950/60 border-amber-300 dark:border-amber-400/40 text-amber-900 dark:text-amber-200 shadow-[0_2px_0_rgba(217,119,6,0.25)]'
-                    : 'glass-btn-secondary text-[#554578] dark:text-[#B6ABD6]'
-                }`}
-              >
-                <Bookmark className="w-3.5 h-3.5" />
-                {bookmarks[activeQuestion.id] ? 'বুকমার্ক করা' : 'বুকমার্ক'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {onReportQuestion && (
+                  <button
+                    type="button"
+                    onClick={() => onReportQuestion(activeQuestion)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-xl glass-btn-secondary text-[#554578] dark:text-[#B6ABD6]"
+                  >
+                    <Flag className="w-3.5 h-3.5 text-rose-500" />
+                    ভুল জানান
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onToggleBookmark(activeQuestion)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl border transition-all ${
+                    bookmarks[activeQuestion.id]
+                      ? 'bg-amber-50/90 dark:bg-amber-950/60 border-amber-300 dark:border-amber-400/40 text-amber-900 dark:text-amber-200 shadow-[0_2px_0_rgba(217,119,6,0.25)]'
+                      : 'glass-btn-secondary text-[#554578] dark:text-[#B6ABD6]'
+                  }`}
+                >
+                  <Bookmark className="w-3.5 h-3.5" />
+                  {bookmarks[activeQuestion.id] ? 'বুকমার্ক করা' : 'বুকমার্ক'}
+                </button>
+              </div>
             </div>
 
             {(limitReachedNotice || (resolvedAccess && !resolvedAccess.hasFullAccess && resolvedAccess.dailyLimitReached)) && !isAnswered && (
@@ -800,47 +867,50 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
                     {/* Self-Evaluation & Topic Lesson Bar */}
                     {isAnswerShown && (
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/75 dark:border-white/10">
-                        {!isAnswered ? (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-medium text-[#554578] dark:text-[#B6ABD6] mr-1">
-                              আপনার মূল্যায়ন:
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleFlashcardJudge(true)}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl glass-btn-emerald"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              মনে ছিল (সঠিক)
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleFlashcardJudge(false)}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-rose-50/90 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/70 border border-rose-300 dark:border-rose-400/40 text-rose-800 dark:text-rose-200 transition-all"
-                            >
-                              <XCircle className="w-3.5 h-3.5" />
-                              ভুলে গেছি (ভুলের ভান্ডারে রাখুন)
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
-                            মূল্যায়ন সংরক্ষিত হয়েছে (
-                            {selectedOption === activeQuestion.correctIndex
-                              ? 'মনে ছিল'
-                              : 'ভুলের ভান্ডারে যোগ করা হয়েছে'}
-                            )
-                          </div>
-                        )}
+                      <div className="space-y-3 pt-2 border-t border-white/75 dark:border-white/10">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          {!isAnswered ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-medium text-[#554578] dark:text-[#B6ABD6] mr-1">
+                                আপনার মূল্যায়ন:
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleFlashcardJudge(true)}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl glass-btn-emerald"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                মনে ছিল (সঠিক)
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleFlashcardJudge(false)}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-rose-50/90 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/70 border border-rose-300 dark:border-rose-400/40 text-rose-800 dark:text-rose-200 transition-all"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                ভুলে গেছি (ভুলের ভান্ডারে রাখুন)
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+                              মূল্যায়ন সংরক্ষিত হয়েছে (
+                              {selectedOption === activeQuestion.correctIndex
+                                ? 'মনে ছিল'
+                                : 'ভুলের ভান্ডারে যোগ করা হয়েছে'}
+                              )
+                            </div>
+                          )}
 
-                        <button
-                          type="button"
-                          onClick={() => onOpenVisualLesson(activeQuestion.visualLessonId)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold glass-btn-secondary text-[#6D4ACF] dark:text-[#C4B5FD] rounded-xl"
-                        >
-                          <PlayCircle className="w-3.5 h-3.5" />
-                          ইনফোগ্রাফ ও ভিডিও দেখুন
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenVisualLesson(activeQuestion.visualLessonId)}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold glass-btn-secondary text-[#6D4ACF] dark:text-[#C4B5FD] rounded-xl"
+                          >
+                            <PlayCircle className="w-3.5 h-3.5" />
+                            ইনফোগ্রাফ ও ভিডিও দেখুন
+                          </button>
+                        </div>
+                        <AiDoubtSolverPanel question={activeQuestion} studentPickedIndex={selectedOption} />
                       </div>
                     )}
                   </div>
@@ -911,6 +981,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                       </p>
                       <div className="text-xs text-[#554578] dark:text-[#B6ABD6] pt-1">{activeQuestion.reference}</div>
                     </div>
+
+                    <AiDoubtSolverPanel question={activeQuestion} studentPickedIndex={selectedOption} />
 
                     <div className="pt-3 border-t border-white/75 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
                       <span className="text-xs font-medium text-[#1D1336] dark:text-[#F4F0FF]">

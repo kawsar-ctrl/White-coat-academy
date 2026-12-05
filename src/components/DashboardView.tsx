@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  Calendar,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -14,6 +15,7 @@ import {
   RotateCcw,
   Save,
   Sparkles,
+  Target,
   Trash2,
   TrendingDown,
   TrendingUp,
@@ -31,7 +33,11 @@ import {
 } from 'recharts';
 import { CHAPTERS, SUBJECTS, getChapterById, getSubjectById } from '../data/curriculum';
 import { toBnDigits } from '../data/bioQuestionHelpers';
-import { QUESTION_BANK } from '../data/questions';
+import {
+  BUILT_IN_CHAPTER_COUNTS,
+  TOTAL_BUILT_IN_QUESTION_COUNT,
+  loadQuestionsBySubjects,
+} from '../data/questions';
 import {
   AccessPolicyConfig,
   AppTab,
@@ -40,6 +46,7 @@ import {
   HscLevel,
   McqQuestion,
   ResolvedUserAccess,
+  SubjectId,
   TargetExam,
   TestAttemptRecord,
   TopicStat,
@@ -156,24 +163,98 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     setHeroAvatarFailed(false);
   }, [photoUrl]);
 
-  const allQuestions = useMemo(
-    () => (extraQuestions.length > 0 ? [...extraQuestions, ...QUESTION_BANK] : QUESTION_BANK),
-    [extraQuestions]
-  );
+  // Exam Countdown & Smart Daily Target Planner (persisted locally per user)
+  const plannerStorageKey = `wca_exam_planner_v1_${currentUserId || 'guest'}`;
+  const defaultExamDate = useMemo(() => {
+    const d = new Date(Date.now() + 120 * 24 * 60 * 60 * 1000);
+    return d.toISOString().slice(0, 10);
+  }, []);
+
+  const [plannerDate, setPlannerDate] = useState<string>(defaultExamDate);
+  const [plannerDreamCollege, setPlannerDreamCollege] = useState<string>('ঢাকা মেডিকেল কলেজ (DMC)');
+  const [editingPlanner, setEditingPlanner] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem(plannerStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { examDate?: string; dreamCollege?: string };
+        if (parsed.examDate) setPlannerDate(parsed.examDate);
+        if (parsed.dreamCollege) setPlannerDreamCollege(parsed.dreamCollege);
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }, [plannerStorageKey]);
+
+  const handleSavePlanner = (nextDate: string, nextCollege: string) => {
+    setPlannerDate(nextDate);
+    setPlannerDreamCollege(nextCollege);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(
+          plannerStorageKey,
+          JSON.stringify({ examDate: nextDate, dreamCollege: nextCollege })
+        );
+      } catch {
+        // Ignore storage error
+      }
+    }
+  };
+
+  const daysUntilExam = useMemo(() => {
+    const parsed = new Date(`${plannerDate}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) return 0;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Math.max(0, Math.ceil((parsed.getTime() - today.getTime()) / (24 * 60 * 60 * 1000)));
+  }, [plannerDate]);
+
+  // Lazy-load ONLY subjects present in wrongAnswers so Dashboard loads instantaneously
+  const [wrongSubjectQuestions, setWrongSubjectQuestions] = useState<McqQuestion[]>([]);
+  const wrongSubjectIdsKey = useMemo(() => {
+    const ids = Array.from(
+      new Set(
+        Object.values(wrongAnswers)
+          .map((r) => r.subjectId)
+          .filter(Boolean)
+      )
+    ).sort();
+    return ids.join(',');
+  }, [wrongAnswers]);
+
+  useEffect(() => {
+    if (!wrongSubjectIdsKey) {
+      setWrongSubjectQuestions([]);
+      return;
+    }
+    let cancelled = false;
+    const subjectIds = wrongSubjectIdsKey.split(',') as SubjectId[];
+    void loadQuestionsBySubjects(subjectIds).then((loaded) => {
+      if (!cancelled) {
+        setWrongSubjectQuestions(loaded);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [wrongSubjectIdsKey]);
+
+  const totalQuestionBankCount = TOTAL_BUILT_IN_QUESTION_COUNT + extraQuestions.length;
 
   const chapterQuestionCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const q of allQuestions) {
+    const counts: Record<string, number> = { ...BUILT_IN_CHAPTER_COUNTS };
+    for (const q of extraQuestions) {
       counts[q.chapterId] = (counts[q.chapterId] || 0) + 1;
     }
     return counts;
-  }, [allQuestions]);
+  }, [extraQuestions]);
 
   const wrongBankSummary = useMemo(() => {
-    const qMap = new Map(allQuestions.map((q) => [q.id, q]));
-    const records = Object.values(wrongAnswers)
-      .filter((r) => qMap.has(r.questionId))
-      .sort((a, b) => b.lastWrongAtMs - a.lastWrongAtMs);
+    const combinedWrongPool = [...extraQuestions, ...wrongSubjectQuestions];
+    const qMap = new Map(combinedWrongPool.map((q) => [q.id, q]));
+    const records = Object.values(wrongAnswers).sort((a, b) => b.lastWrongAtMs - a.lastWrongAtMs);
     const bySub: Record<string, number> = {};
     let totalMistakes = 0;
     records.forEach((r) => {
@@ -187,19 +268,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         subjectName: getSubjectById(subId)?.shortNameBn || subId,
         count,
       }));
-    const recentItems = records.slice(0, 3).map((rec) => ({
-      record: rec,
-      question: qMap.get(rec.questionId)!,
-      chapterName: getChapterById(rec.chapterId)?.nameBn || '',
-      subjectName: getSubjectById(rec.subjectId)?.shortNameBn || '',
-    }));
+    const recentItems = records
+      .filter((rec) => qMap.has(rec.questionId))
+      .slice(0, 3)
+      .map((rec) => ({
+        record: rec,
+        question: qMap.get(rec.questionId)!,
+        chapterName: getChapterById(rec.chapterId)?.nameBn || '',
+        subjectName: getSubjectById(rec.subjectId)?.shortNameBn || '',
+      }));
     return {
       totalUnique: records.length,
       totalMistakes,
       topSubjects,
       recentItems,
     };
-  }, [wrongAnswers, allQuestions]);
+  }, [wrongAnswers, wrongSubjectQuestions, extraQuestions]);
 
   const chapterRows = useMemo(() => {
     return CHAPTERS.map((chapter) => {
@@ -478,7 +562,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </h1>
               <p className="text-sm sm:text-base text-[#554578] dark:text-[#B6ABD6] max-w-2xl leading-relaxed">
                 বাংলাদেশের একাদশ-দ্বাদশ শ্রেণির বিজ্ঞান এবং মেডিকেল ও ডেন্টাল ভর্তি পরীক্ষার পূর্ণাঙ্গ
-                সিলেবাসে {toBnDigits(allQuestions.length)}+ প্রশ্নের র‍্যান্ডম অনুশীলন, বিভিন্ন সালের বোর্ড ও এডমিশন প্রশ্ন ব্যাংক,
+                সিলেবাসে {toBnDigits(totalQuestionBankCount.toLocaleString('en-US'))}+ প্রশ্নের র‍্যান্ডম অনুশীলন, বিভিন্ন সালের বোর্ড ও এডমিশন প্রশ্ন ব্যাংক,
                 ১০০ নম্বরের মডেল টেস্ট এবং ইনফোগ্রাফ-ভিডিও লেকচার একই ড্যাশবোর্ডে।
               </p>
             </div>
@@ -858,6 +942,91 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
         </GlassTiltCard>
+      </section>
+
+      {/* Exam Countdown & Smart Daily Target Planner */}
+      <section
+        aria-label="ভর্তি পরীক্ষার কাউন্টডাউন ও দৈনিক পরিকল্পনা"
+        className="bio-card rounded-2xl p-5 sm:p-6 space-y-4"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+              <Calendar className="w-4 h-4" />
+              ভর্তি পরীক্ষার কাউন্টডাউন ও দৈনিক পরিকল্পনা
+            </div>
+            <h2 className="text-base sm:text-lg font-bold text-[#1D1336] dark:text-[#F4F0FF]">
+              লক্ষ্য: {plannerDreamCollege} · {targetExamLabel}
+            </h2>
+            <p className="text-xs text-[#554578] dark:text-[#B6ABD6]">
+              দৈনিক <strong className="font-mono-tabular text-[#1D1336] dark:text-[#F4F0FF]">{toBnDigits(dailyGoal)}টি</strong> MCQ লক্ষ্য বজায় রাখলে পরীক্ষার আগে আরও{' '}
+              <strong className="font-mono-tabular text-[#6D4ACF] dark:text-[#C4B5FD]">
+                {toBnDigits((daysUntilExam * dailyGoal).toLocaleString('en-US'))}টি
+              </strong>{' '}
+              প্রশ্ন অনুশীলন সম্পন্ন হবে।
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="px-4 py-2.5 bio-subpanel rounded-xl text-center">
+              <div className="text-[11px] text-[#554578] dark:text-[#B6ABD6]">পরীক্ষার বাকি</div>
+              <div className="text-xl font-bold font-mono-tabular text-[#6D4ACF] dark:text-[#C4B5FD]">
+                {toBnDigits(daysUntilExam)} দিন
+              </div>
+            </div>
+            <div className="px-4 py-2.5 bio-subpanel rounded-xl text-center">
+              <div className="text-[11px] text-[#554578] dark:text-[#B6ABD6]">আজ বাকি</div>
+              <div className="text-xl font-bold font-mono-tabular text-[#1D1336] dark:text-[#F4F0FF]">
+                {toBnDigits(Math.max(0, dailyGoal - todayAttempted))}টি
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setEditingPlanner((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold glass-btn-secondary text-[#1D1336] dark:text-[#F4F0FF] rounded-xl"
+            >
+              <Target className="w-3.5 h-3.5 text-[#6D4ACF] dark:text-[#C4B5FD]" />
+              {editingPlanner ? 'বন্ধ করুন' : 'তারিখ ও লক্ষ্য সাজান'}
+            </button>
+          </div>
+        </div>
+
+        {editingPlanner && (
+          <div className="bio-subpanel rounded-xl p-4 grid sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label className="block text-[11px] font-semibold text-[#554578] dark:text-[#B6ABD6] mb-1">
+                স্বপ্নের মেডিকেল / লক্ষ্য প্রতিষ্ঠান
+              </label>
+              <input
+                type="text"
+                maxLength={80}
+                value={plannerDreamCollege}
+                onChange={(e) => handleSavePlanner(plannerDate, e.target.value)}
+                className="w-full px-3 py-2 text-xs rounded-xl glass-input text-[#1D1336] dark:text-[#F4F0FF]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-[#554578] dark:text-[#B6ABD6] mb-1">
+                সম্ভাব্য পরীক্ষার তারিখ
+              </label>
+              <input
+                type="date"
+                value={plannerDate}
+                onChange={(e) => handleSavePlanner(e.target.value, plannerDreamCollege)}
+                className="w-full px-3 py-2 text-xs font-mono-tabular rounded-xl glass-input text-[#1D1336] dark:text-[#F4F0FF]"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigateTab('practice')}
+                className="flex-1 py-2 px-3 text-xs font-semibold glass-btn-primary rounded-xl"
+              >
+                আজকের টার্গেট শুরু করুন
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Daily Top 3 Performers Podium Showcase */}

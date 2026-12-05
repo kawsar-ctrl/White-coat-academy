@@ -4,19 +4,28 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Download,
   Flag,
+  Grid,
+  Loader2,
   PlayCircle,
+  Printer,
   RotateCcw,
   Stethoscope,
+  X,
   XCircle,
 } from 'lucide-react';
 import { DigitalTimer, formatDigitalClock } from './DigitalTimer';
 import { GlassTiltCard } from './GlassTiltCard';
+import { AiDoubtSolverPanel } from './AiDoubtSolverPanel';
 import { SUBJECTS, getChapterById } from '../data/curriculum';
 import {
-  QUESTION_BANK,
-  buildMedicalModelQuestions,
-  buildSprintModelQuestions,
+  BUILT_IN_SUBJECT_COUNTS,
+  TOTAL_BUILT_IN_QUESTION_COUNT,
+  loadAllQuestions,
+  loadMedicalModelQuestions,
+  loadSprintModelQuestions,
+  loadSubjectQuestions,
   shuffleArray,
 } from '../data/questions';
 import {
@@ -42,6 +51,7 @@ interface ExamSimulatorViewProps {
   ) => Promise<void>;
   onOpenVisualLesson: (visualLessonId: string) => void;
   onPracticeChapter: (chapter: ChapterInfo) => void;
+  onReportQuestion?: (question: McqQuestion) => void;
 }
 
 interface ActiveExamSession {
@@ -71,16 +81,22 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
   onSaveAttempt,
   onOpenVisualLesson,
   onPracticeChapter,
+  onReportQuestion,
 }) => {
-  const allQuestions = useMemo(
-    () => (extraQuestions.length > 0 ? [...extraQuestions, ...QUESTION_BANK] : QUESTION_BANK),
-    [extraQuestions]
-  );
+  const extraSubjectCounts = useMemo(() => {
+    const counts: Partial<Record<SubjectId, number>> = {};
+    for (const q of extraQuestions) {
+      counts[q.subjectId] = (counts[q.subjectId] || 0) + 1;
+    }
+    return counts;
+  }, [extraQuestions]);
+
   // Lobby Configs for Mock Test
   const [mockSubject, setMockSubject] = useState<SubjectId | 'all'>('bio_2');
   const [mockCount, setMockCount] = useState<10 | 15 | 25 | 35>(25);
   const [mockNegMarking, setMockNegMarking] = useState<boolean>(true);
   const [mockSource, setMockSource] = useState<'all' | 'past_year'>('all');
+  const [loadingExam, setLoadingExam] = useState(false);
 
   // Active Exam State
   const [session, setSession] = useState<ActiveExamSession | null>(null);
@@ -91,6 +107,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
   const [questionElapsedSec, setQuestionElapsedSec] = useState(0);
   const [timerPaused, setTimerPaused] = useState(false);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
+  const [omrSheetOpen, setOmrSheetOpen] = useState(false);
 
   const answersRef = useRef<Record<string, number>>({});
   answersRef.current = answers;
@@ -113,26 +130,40 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
   } | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     if (autoStartPastYearKey > 0 && mode === 'medical_model') {
-      const qs = buildMedicalModelQuestions({
+      setLoadingExam(true);
+      void loadMedicalModelQuestions({
         onlyPastYear: true,
         randomize: true,
         extraQuestions,
-      });
-      startExam({
-        testId: 'past_year_special_100',
-        testTitle: 'বিগত বছরের (MBBS ও BDS) প্রশ্ন স্পেশাল মডেল টেস্ট (১০০ নম্বর)',
-        testType: 'medical_model',
-        subjectId: 'all',
-        questions: qs,
-        durationSec: 60 * 60,
-        negativeMarkPerWrong: 0.25,
-      });
-      return;
+      })
+        .then((qs) => {
+          if (cancelled) return;
+          startExam({
+            testId: 'past_year_special_100',
+            testTitle: 'বিগত বছরের (MBBS ও BDS) প্রশ্ন স্পেশাল মডেল টেস্ট (১০০ নম্বর)',
+            testType: 'medical_model',
+            subjectId: 'all',
+            questions: qs,
+            durationSec: 60 * 60,
+            negativeMarkPerWrong: 0.25,
+          });
+        })
+        .finally(() => {
+          if (!cancelled) setLoadingExam(false);
+        });
+      return () => {
+        cancelled = true;
+      };
     }
     setSession(null);
     setSubmittedResult(null);
     setConfirmSubmitOpen(false);
+    setOmrSheetOpen(false);
+    return () => {
+      cancelled = true;
+    };
   }, [mode, autoStartPastYearKey]);
 
   const finishAndGradeExam = async (
@@ -260,71 +291,177 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
     setTimerPaused(false);
     setSubmittedResult(null);
     setConfirmSubmitOpen(false);
+    setOmrSheetOpen(false);
   };
 
-  const handleStartMockTest = () => {
-    const filteredPool = allQuestions.filter((q) => {
-      if (mockSubject !== 'all' && q.subjectId !== mockSubject) return false;
-      if (mockSource === 'past_year' && !q.pastExam) return false;
-      return true;
-    });
+  const handleStartMockTest = async () => {
+    setLoadingExam(true);
+    try {
+      const builtIn =
+        mockSubject === 'all'
+          ? await loadAllQuestions()
+          : await loadSubjectQuestions(mockSubject);
+      const merged = extraQuestions.length > 0 ? [...extraQuestions, ...builtIn] : builtIn;
 
-    const pool = shuffleArray(filteredPool);
-    const selected = pool.slice(0, Math.min(mockCount, pool.length));
-    const subName =
-      mockSubject === 'all'
-        ? 'সমন্বিত বিজ্ঞান'
-        : SUBJECTS.find((s) => s.id === mockSubject)?.nameBn || 'বিষয়ভিত্তিক';
+      const filteredPool = merged.filter((q) => {
+        if (mockSubject !== 'all' && q.subjectId !== mockSubject) return false;
+        if (mockSource === 'past_year' && !q.pastExam) return false;
+        return true;
+      });
 
-    startExam({
-      testId: `mock_${mockSubject}_${selected.length}`,
-      testTitle: `${subName} র‍্যান্ডম মক টেস্ট (${selected.length} প্রশ্ন)`,
-      testType: 'mock_test',
-      subjectId: mockSubject,
-      questions: selected,
-      durationSec: selected.length * 45,
-      negativeMarkPerWrong: mockNegMarking ? 0.25 : 0,
-    });
+      const pool = shuffleArray(filteredPool);
+      const selected = pool.slice(0, Math.min(mockCount, pool.length));
+      const subName =
+        mockSubject === 'all'
+          ? 'সমন্বিত বিজ্ঞান'
+          : SUBJECTS.find((s) => s.id === mockSubject)?.nameBn || 'বিষয়ভিত্তিক';
+
+      startExam({
+        testId: `mock_${mockSubject}_${selected.length}`,
+        testTitle: `${subName} র‍্যান্ডম মক টেস্ট (${selected.length} প্রশ্ন)`,
+        testType: 'mock_test',
+        subjectId: mockSubject,
+        questions: selected,
+        durationSec: selected.length * 45,
+        negativeMarkPerWrong: mockNegMarking ? 0.25 : 0,
+      });
+    } finally {
+      setLoadingExam(false);
+    }
   };
 
-  const handleStartMedicalModel = (
+  const handleStartMedicalModel = async (
     variant: 'mbbs_full_1' | 'mbbs_past_year' | 'bds_full' | 'sprint'
   ) => {
-    if (variant === 'sprint') {
-      const qs = buildSprintModelQuestions(extraQuestions);
+    setLoadingExam(true);
+    try {
+      if (variant === 'sprint') {
+        const qs = await loadSprintModelQuestions(extraQuestions);
+        startExam({
+          testId: 'med_sprint_50',
+          testTitle: 'মেডিকেল র‍্যাপিড স্প্রিন্ট র‍্যান্ডম টেস্ট (৫০ প্রশ্ন)',
+          testType: 'medical_model',
+          subjectId: 'all',
+          questions: qs,
+          durationSec: 30 * 60,
+          negativeMarkPerWrong: 0.25,
+        });
+        return;
+      }
+
+      const qs = await loadMedicalModelQuestions({
+        onlyPastYear: variant === 'mbbs_past_year',
+        randomize: true,
+        extraQuestions,
+      });
+      const title =
+        variant === 'mbbs_full_1'
+          ? 'মেডিকেল (MBBS) পূর্ণাঙ্গ র‍্যান্ডম মডেল টেস্ট (১০০ নম্বর)'
+          : variant === 'mbbs_past_year'
+            ? 'বিগত বছরের (MBBS ও BDS) প্রশ্ন স্পেশাল মডেল টেস্ট (১০০ নম্বর)'
+            : 'ডেন্টাল (BDS) অ্যাডমিশন পূর্ণাঙ্গ র‍্যান্ডম মডেল টেস্ট (১০০ নম্বর)';
+
       startExam({
-        testId: 'med_sprint_50',
-        testTitle: 'মেডিকেল র‍্যাপিড স্প্রিন্ট র‍্যান্ডম টেস্ট (৫০ প্রশ্ন)',
-        testType: 'medical_model',
+        testId: variant,
+        testTitle: title,
+        testType: variant === 'bds_full' ? 'dental_model' : 'medical_model',
         subjectId: 'all',
         questions: qs,
-        durationSec: 30 * 60,
+        durationSec: 60 * 60,
         negativeMarkPerWrong: 0.25,
       });
-      return;
+    } finally {
+      setLoadingExam(false);
     }
+  };
 
-    const qs = buildMedicalModelQuestions({
-      onlyPastYear: variant === 'mbbs_past_year',
-      randomize: true,
-      extraQuestions,
-    });
-    const title =
-      variant === 'mbbs_full_1'
-        ? 'মেডিকেল (MBBS) পূর্ণাঙ্গ র‍্যান্ডম মডেল টেস্ট (১০০ নম্বর)'
-        : variant === 'mbbs_past_year'
-          ? 'বিগত বছরের (MBBS ও BDS) প্রশ্ন স্পেশাল মডেল টেস্ট (১০০ নম্বর)'
-          : 'ডেন্টাল (BDS) অ্যাডমিশন পূর্ণাঙ্গ র‍্যান্ডম মডেল টেস্ট (১০০ নম্বর)';
+  const handleDownloadScorecardPng = () => {
+    if (!submittedResult || typeof document === 'undefined') return;
+    const { attempt, groupBreakdown } = submittedResult;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 760;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    startExam({
-      testId: variant,
-      testTitle: title,
-      testType: variant === 'bds_full' ? 'dental_model' : 'medical_model',
-      subjectId: 'all',
-      questions: qs,
-      durationSec: 60 * 60,
-      negativeMarkPerWrong: 0.25,
+    // Background
+    ctx.fillStyle = '#F6F3FC';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Header gradient bar
+    const grad = ctx.createLinearGradient(0, 0, canvas.width, 160);
+    grad.addColorStop(0, '#5733BF');
+    grad.addColorStop(1, '#7C3AED');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, 168);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 32px sans-serif';
+    ctx.fillText('WHITE COAT ACADEMY · পরীক্ষার স্কোরকার্ড', 48, 68);
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.font = '500 20px sans-serif';
+    ctx.fillText(attempt.testTitle.slice(0, 72), 48, 114);
+    ctx.font = '400 16px sans-serif';
+    ctx.fillText(`তারিখ: ${new Date().toLocaleDateString('bn-BD')}`, 48, 146);
+
+    // 4 metric boxes
+    const metrics = [
+      { label: 'নিট স্কোর', value: `${attempt.netScore.toFixed(2)} / ${attempt.maxScore}` },
+      { label: 'সঠিক উত্তর', value: `${attempt.correctCount}` },
+      { label: 'ভুল উত্তর', value: `${attempt.wrongCount}` },
+      { label: 'নেগেটিভ মার্কস', value: `-${attempt.negativeMarks.toFixed(2)}` },
+    ];
+    metrics.forEach((m, idx) => {
+      const x = 48 + idx * 248;
+      const y = 204;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(x, y, 228, 118);
+      ctx.strokeStyle = '#DDD0F7';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, 228, 118);
+
+      ctx.fillStyle = '#554578';
+      ctx.font = '600 17px sans-serif';
+      ctx.fillText(m.label, x + 20, y + 40);
+
+      ctx.fillStyle = '#1D1336';
+      ctx.font = '700 30px sans-serif';
+      ctx.fillText(m.value, x + 20, y + 88);
     });
+
+    // Breakdown table
+    let rowY = 382;
+    ctx.fillStyle = '#1D1336';
+    ctx.font = '700 22px sans-serif';
+    ctx.fillText('বিষয়ভিত্তিক নম্বর বিশ্লেষণ', 48, 360);
+
+    groupBreakdown.forEach((g, idx) => {
+      const y = rowY + idx * 54;
+      ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#EFEBF9';
+      ctx.fillRect(48, y, 984, 46);
+      ctx.fillStyle = '#1D1336';
+      ctx.font = '600 18px sans-serif';
+      ctx.fillText(g.label, 68, y + 30);
+      ctx.fillStyle = '#047857';
+      ctx.fillText(`সঠিক: ${g.correct}`, 520, y + 30);
+      ctx.fillStyle = '#BE123C';
+      ctx.fillText(`ভুল: ${g.wrong}`, 700, y + 30);
+      const acc = g.total > 0 ? Math.round((g.correct / g.total) * 100) : 0;
+      ctx.fillStyle = '#5733BF';
+      ctx.fillText(`${acc}%`, 890, y + 30);
+    });
+
+    ctx.fillStyle = '#554578';
+    ctx.font = '500 16px sans-serif';
+    ctx.fillText('WHITE COAT ACADEMY · HSC বিজ্ঞান ও মেডিকেল-ডেন্টাল ভর্তি প্রস্তুতি', 48, 720);
+
+    const url = canvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `white-coat-academy-scorecard-${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   // ==========================================================
@@ -345,21 +482,41 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
     return (
       <div className="space-y-6">
         {/* Scorecard Summary */}
-        <section className="bio-card rounded-2xl p-6 sm:p-8 space-y-6">
+        <section className="bio-card print-scorecard-only rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <div className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">পরীক্ষার ফলাফল ও বিশ্লেষণ</div>
+              <div className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+                WHITE COAT ACADEMY · পরীক্ষার ফলাফল ও বিশ্লেষণ
+              </div>
               <h1 className="text-2xl font-bold text-[#1D1336] dark:text-[#F4F0FF] mt-1">{attempt.testTitle}</h1>
               <p className="text-sm text-[#5A4B7A] dark:text-[#B6ABD6] mt-1">{meritTier}</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setSubmittedResult(null)}
-              className="glass-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl"
-            >
-              <RotateCcw className="w-4 h-4" />
-              আরেকটি পরীক্ষা দিন
-            </button>
+            <div className="no-print flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleDownloadScorecardPng}
+                className="glass-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-[#1D1336] dark:text-[#F4F0FF] rounded-xl"
+              >
+                <Download className="w-4 h-4 text-[#6D4ACF] dark:text-[#C4B5FD]" />
+                PNG স্কোরকার্ড
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="glass-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-[#1D1336] dark:text-[#F4F0FF] rounded-xl"
+              >
+                <Printer className="w-4 h-4 text-[#6D4ACF] dark:text-[#C4B5FD]" />
+                প্রিন্ট করুন
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubmittedResult(null)}
+                className="glass-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl"
+              >
+                <RotateCcw className="w-4 h-4" />
+                আরেকটি পরীক্ষা দিন
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
@@ -519,22 +676,51 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
                     })}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#1D1336] dark:text-[#F4F0FF] bio-subpanel rounded-xl p-3.5">
-                    <span>{q.explanation}</span>
-                    <button
-                      type="button"
-                      onClick={() => onOpenVisualLesson(q.visualLessonId)}
-                      className="shrink-0 inline-flex items-center gap-1 text-[#6D4ACF] dark:text-[#C4B5FD] font-semibold hover:underline"
-                    >
-                      <PlayCircle className="w-3.5 h-3.5" />
-                      ইনফোগ্রাফ ও ভিডিও
-                    </button>
+                  <div className="bio-subpanel rounded-xl p-3.5 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#1D1336] dark:text-[#F4F0FF]">
+                      <span>{q.explanation}</span>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {onReportQuestion && (
+                          <button
+                            type="button"
+                            onClick={() => onReportQuestion(q)}
+                            className="inline-flex items-center gap-1 text-[#5A4B7A] dark:text-[#B6ABD6] hover:text-rose-600 dark:hover:text-rose-300 font-medium"
+                          >
+                            <Flag className="w-3.5 h-3.5 text-rose-500" />
+                            ভুল জানান
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onOpenVisualLesson(q.visualLessonId)}
+                          className="inline-flex items-center gap-1 text-[#6D4ACF] dark:text-[#C4B5FD] font-semibold hover:underline"
+                        >
+                          <PlayCircle className="w-3.5 h-3.5" />
+                          ইনফোগ্রাফ ও ভিডিও
+                        </button>
+                      </div>
+                    </div>
+                    <AiDoubtSolverPanel question={q} studentPickedIndex={userPick} />
                   </div>
                 </div>
               );
             })}
           </div>
         </section>
+      </div>
+    );
+  }
+
+  if (loadingExam) {
+    return (
+      <div className="bio-card rounded-2xl p-12 text-center space-y-3">
+        <Loader2 className="w-8 h-8 animate-spin text-[#6D4ACF] dark:text-[#C4B5FD] mx-auto" />
+        <div className="text-base font-bold text-[#1D1336] dark:text-[#F4F0FF]">
+          র‍্যান্ডম প্রশ্নপত্র ও OMR শিট প্রস্তুত হচ্ছে...
+        </div>
+        <p className="text-xs text-[#5A4B7A] dark:text-[#B6ABD6]">
+          সংশ্লিষ্ট বিষয়গুলোর প্রশ্ন ব্যাংক লোড হতে ২–৩ সেকেন্ড সময় লাগতে পারে।
+        </p>
       </div>
     );
   }
@@ -573,6 +759,15 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
 
             <button
               type="button"
+              onClick={() => setOmrSheetOpen(true)}
+              className="glass-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD] rounded-xl whitespace-nowrap"
+            >
+              <Grid className="w-4 h-4" />
+              OMR বাবল শিট
+            </button>
+
+            <button
+              type="button"
               onClick={() => setConfirmSubmitOpen(true)}
               className="glass-btn-primary px-4 py-2.5 text-xs font-semibold rounded-xl whitespace-nowrap"
             >
@@ -580,6 +775,125 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Classic Interactive OMR Bubble Sheet Modal (ক / খ / গ / ঘ) */}
+        {omrSheetOpen && (
+          <div
+            className="fixed inset-0 z-50 bg-[#1D1336]/55 dark:bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
+            onClick={() => setOmrSheetOpen(false)}
+          >
+            <div
+              className="bio-card rounded-2xl max-w-5xl w-full p-5 sm:p-6 space-y-4 max-h-[88vh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/60 dark:border-white/10 pb-3">
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-[#1D1336] dark:text-[#F4F0FF]">
+                    অফিশিয়াল OMR উত্তরপত্র ({answeredTotal} / {session.questions.length}টি পূরণকৃত)
+                  </h3>
+                  <p className="text-xs text-[#5A4B7A] dark:text-[#B6ABD6]">
+                    যেকোনো প্রশ্নের ক/খ/গ/ঘ বৃত্তে ক্লিক করে সরাসরি দাগান অথবা প্রশ্ন নম্বরে ক্লিক করে মূল প্রশ্নে যান।
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOmrSheetOpen(false)}
+                  className="p-2 rounded-xl glass-btn-secondary text-[#5A4B7A] dark:text-[#B6ABD6]"
+                  aria-label="বন্ধ করুন"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pr-1">
+                {session.questions.map((item, idx) => {
+                  const picked = answers[item.id];
+                  const isFlag = flagged[item.id];
+                  const isCur = idx === currentIdx;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`bio-subpanel rounded-xl px-3 py-2 flex items-center justify-between gap-2 ${
+                        isCur ? 'ring-2 ring-[#6D4ACF] dark:ring-[#A78BFA]' : ''
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCurrentIdx(idx);
+                          setOmrSheetOpen(false);
+                        }}
+                        className={`text-xs font-mono-tabular font-bold w-8 text-left hover:underline ${
+                          isFlag
+                            ? 'text-amber-700 dark:text-amber-300'
+                            : 'text-[#1D1336] dark:text-[#F4F0FF]'
+                        }`}
+                      >
+                        {String(idx + 1).padStart(2, '0')}
+                        {isFlag ? '*' : ''}
+                      </button>
+
+                      <div className="flex items-center gap-1.5">
+                        {OPTION_LABELS.map((lbl, optIdx) => {
+                          const filled = picked === optIdx;
+                          return (
+                            <button
+                              key={lbl}
+                              type="button"
+                              onClick={() =>
+                                setAnswers((prev) => {
+                                  if (prev[item.id] === optIdx) {
+                                    const copy = { ...prev };
+                                    delete copy[item.id];
+                                    return copy;
+                                  }
+                                  return { ...prev, [item.id]: optIdx };
+                                })
+                              }
+                              aria-label={`প্রশ্ন ${idx + 1} অপশন ${lbl}`}
+                              className={`w-7 h-7 rounded-full border text-[11px] font-bold transition-all flex items-center justify-center ${
+                                filled
+                                  ? 'bg-[#5733BF] dark:bg-[#7C3AED] border-[#5733BF] text-white shadow-sm'
+                                  : 'bg-white/80 dark:bg-white/10 border-[#C5B4E8] dark:border-white/20 text-[#554578] dark:text-[#C5BCE2] hover:border-[#6D4ACF]'
+                              }`}
+                            >
+                              {lbl}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/60 dark:border-white/10">
+                <span className="text-xs text-[#5A4B7A] dark:text-[#B6ABD6]">
+                  * হলুদ চিহ্নিত নম্বরগুলো রিভিউ মার্ক করা প্রশ্ন
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOmrSheetOpen(false)}
+                    className="glass-btn-secondary px-4 py-2 text-xs font-semibold rounded-xl"
+                  >
+                    প্রশ্নে ফিরুন
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOmrSheetOpen(false);
+                      setConfirmSubmitOpen(true);
+                    }}
+                    className="glass-btn-primary px-4 py-2 text-xs font-semibold rounded-xl"
+                  >
+                    পরীক্ষা জমা দিন
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {confirmSubmitOpen && (
           <div className="fixed inset-0 z-50 bg-[#1D1336]/45 dark:bg-black/65 backdrop-blur-md flex items-center justify-center p-4">
@@ -868,9 +1182,11 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
               onChange={(e) => setMockSubject(e.target.value as SubjectId | 'all')}
               className="glass-input w-full px-3 py-2.5 text-sm rounded-xl text-[#1D1336] dark:text-[#F4F0FF]"
             >
-              <option value="all">সমন্বিত সকল বিজ্ঞান বিষয় ({allQuestions.length})</option>
+              <option value="all">
+                সকল বিষয় ({TOTAL_BUILT_IN_QUESTION_COUNT + extraQuestions.length})
+              </option>
               {SUBJECTS.map((s) => {
-                const cnt = allQuestions.filter((q) => q.subjectId === s.id).length;
+                const cnt = (BUILT_IN_SUBJECT_COUNTS[s.id] || 0) + (extraSubjectCounts[s.id] || 0);
                 return (
                   <option key={s.id} value={s.id}>
                     {s.nameBn} ({cnt})
@@ -971,10 +1287,11 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
           </div>
           <button
             type="button"
-            onClick={handleStartMockTest}
-            className="glass-btn-primary px-6 py-2.5 text-sm font-semibold rounded-xl"
+            disabled={loadingExam}
+            onClick={() => void handleStartMockTest()}
+            className="glass-btn-primary px-6 py-2.5 text-sm font-semibold rounded-xl disabled:opacity-60"
           >
-            র‍্যান্ডম মক টেস্ট শুরু করুন
+            {loadingExam ? 'প্রশ্নপত্র তৈরি হচ্ছে...' : 'র‍্যান্ডম মক টেস্ট শুরু করুন'}
           </button>
         </div>
       </div>

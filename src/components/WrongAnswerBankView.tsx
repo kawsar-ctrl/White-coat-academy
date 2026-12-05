@@ -6,9 +6,12 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Eye,
   EyeOff,
+  Flag,
   ListChecks,
+  Loader2,
   PlayCircle,
   RotateCcw,
   Search,
@@ -18,8 +21,9 @@ import {
   XCircle,
 } from 'lucide-react';
 import { DigitalTimer } from './DigitalTimer';
+import { AiDoubtSolverPanel } from './AiDoubtSolverPanel';
 import { CHAPTERS, SUBJECTS, getChapterById, getSubjectById } from '../data/curriculum';
-import { QUESTION_BANK, shuffleArray } from '../data/questions';
+import { loadQuestionsBySubjects, shuffleArray } from '../data/questions';
 import {
   AppTab,
   BookmarkRecord,
@@ -43,11 +47,36 @@ interface WrongAnswerBankViewProps {
   onToggleBookmark: (question: McqQuestion) => void;
   onOpenVisualLesson: (visualLessonId: string) => void;
   onNavigateTab: (tab: AppTab) => void;
+  onReportQuestion?: (question: McqQuestion) => void;
 }
 
 interface WrongQuestionItem {
   question: McqQuestion;
   record: WrongAnswerRecord;
+}
+
+interface SrsEntry {
+  box: 0 | 1 | 2 | 3;
+  nextReviewAtMs: number;
+  lastReviewedAtMs: number;
+}
+
+const SRS_STORAGE_KEY = 'wca_srs_v1';
+const SRS_INTERVAL_DAYS: Record<0 | 1 | 2 | 3, number> = {
+  0: 0,
+  1: 1,
+  2: 3,
+  3: 7,
+};
+
+function loadSrsMap(): Record<string, SrsEntry> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(SRS_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, SrsEntry>) : {};
+  } catch {
+    return {};
+  }
 }
 
 const OPTION_LABELS = ['ক', 'খ', 'গ', 'ঘ'] as const;
@@ -68,8 +97,11 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
   onToggleBookmark,
   onOpenVisualLesson,
   onNavigateTab,
+  onReportQuestion,
 }) => {
   const [viewMode, setViewMode] = useState<'list' | 'quiz'>('list');
+  const [srsFilter, setSrsFilter] = useState<'all' | 'due_today'>('all');
+  const [srsMap, setSrsMap] = useState<Record<string, SrsEntry>>(() => loadSrsMap());
   const [subjectFilter, setSubjectFilter] = useState<SubjectId | 'all'>('all');
   const [chapterFilter, setChapterFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'board' | 'admission'>('all');
@@ -78,6 +110,10 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
   const [shuffleSeed, setShuffleSeed] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
+
+  // Lazy-load ONLY subjects referenced by wrongAnswers
+  const [loadedQuestions, setLoadedQuestions] = useState<McqQuestion[]>([]);
+  const [loadingQuestions, setLoadingQuestions] = useState(false);
 
   // List-mode re-attempt state
   const [listAnswers, setListAnswers] = useState<Record<string, number>>({});
@@ -93,6 +129,65 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
 
   const listTopRef = useRef<HTMLDivElement | null>(null);
 
+  const wrongSubjectIdsKey = useMemo(() => {
+    const ids = Array.from(
+      new Set(
+        Object.values(wrongAnswers)
+          .map((r) => r.subjectId)
+          .filter(Boolean)
+      )
+    ).sort();
+    return ids.join(',');
+  }, [wrongAnswers]);
+
+  useEffect(() => {
+    if (!wrongSubjectIdsKey) {
+      setLoadedQuestions([]);
+      setLoadingQuestions(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingQuestions(true);
+    const subjectIds = wrongSubjectIdsKey.split(',') as SubjectId[];
+    void loadQuestionsBySubjects(subjectIds)
+      .then((qs) => {
+        if (!cancelled) setLoadedQuestions(qs);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingQuestions(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [wrongSubjectIdsKey]);
+
+  const updateSrsProgress = (questionId: string, isCorrect: boolean) => {
+    const now = Date.now();
+    setSrsMap((prev) => {
+      const existing = prev[questionId];
+      const nextBox: 0 | 1 | 2 | 3 = isCorrect
+        ? (Math.min(3, (existing?.box ?? 0) + 1) as 0 | 1 | 2 | 3)
+        : 0;
+      const intervalMs = SRS_INTERVAL_DAYS[nextBox] * 24 * 60 * 60 * 1000;
+      const nextMap: Record<string, SrsEntry> = {
+        ...prev,
+        [questionId]: {
+          box: nextBox,
+          lastReviewedAtMs: now,
+          nextReviewAtMs: now + intervalMs,
+        },
+      };
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(SRS_STORAGE_KEY, JSON.stringify(nextMap));
+        } catch {
+          // Ignore storage error
+        }
+      }
+      return nextMap;
+    });
+  };
+
   useEffect(() => {
     if (timerPaused) return;
     const t = window.setInterval(() => {
@@ -104,9 +199,9 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
   const questionMap = useMemo(
     () =>
       new Map<string, McqQuestion>(
-        [...extraQuestions, ...QUESTION_BANK].map((q) => [q.id, q])
+        [...extraQuestions, ...loadedQuestions].map((q) => [q.id, q])
       ),
-    [extraQuestions]
+    [extraQuestions, loadedQuestions]
   );
 
   const allWrongItems = useMemo<WrongQuestionItem[]>(() => {
@@ -126,6 +221,14 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
     });
     return items;
   }, [wrongAnswers, questionMap]);
+
+  const dueTodayCount = useMemo(() => {
+    const now = Date.now();
+    return allWrongItems.filter(({ question }) => {
+      const entry = srsMap[question.id];
+      return !entry || entry.nextReviewAtMs <= now;
+    }).length;
+  }, [allWrongItems, srsMap]);
 
   const totalMistakeOccurrences = useMemo(
     () => allWrongItems.reduce((sum, item) => sum + item.record.wrongCount, 0),
@@ -156,7 +259,12 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
 
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
+    const now = Date.now();
     const list = allWrongItems.filter(({ question }) => {
+      if (srsFilter === 'due_today') {
+        const entry = srsMap[question.id];
+        if (entry && entry.nextReviewAtMs > now) return false;
+      }
       if (subjectFilter !== 'all' && question.subjectId !== subjectFilter) return false;
       if (chapterFilter !== 'all' && question.chapterId !== chapterFilter) return false;
       if (categoryFilter === 'board' && (question.difficulty !== 'board' || question.pastExam)) {
@@ -182,14 +290,14 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
       return shuffleArray(list);
     }
     return list;
-  }, [allWrongItems, subjectFilter, chapterFilter, categoryFilter, searchQuery, shuffleSeed]);
+  }, [allWrongItems, srsFilter, srsMap, subjectFilter, chapterFilter, categoryFilter, searchQuery, shuffleSeed]);
 
   useEffect(() => {
     setCurrentPage(1);
     setQuizIndex(0);
     setQuizAnswers({});
     setQuizCompleted(false);
-  }, [subjectFilter, chapterFilter, categoryFilter, searchQuery, shuffleSeed]);
+  }, [srsFilter, subjectFilter, chapterFilter, categoryFilter, searchQuery, shuffleSeed]);
 
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -201,14 +309,18 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
 
   const handleListPick = (q: McqQuestion, optIdx: number) => {
     if (studyModeRevealAll || listAnswers[q.id] !== undefined) return;
+    const ok = optIdx === q.correctIndex;
     setListAnswers((prev) => ({ ...prev, [q.id]: optIdx }));
-    onRecordAnswer(q, optIdx === q.correctIndex, 20, optIdx);
+    updateSrsProgress(q.id, ok);
+    onRecordAnswer(q, ok, 20, optIdx);
   };
 
   const handleQuizPick = (q: McqQuestion, optIdx: number) => {
     if (quizAnswers[q.id] !== undefined) return;
+    const ok = optIdx === q.correctIndex;
     setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }));
-    onRecordAnswer(q, optIdx === q.correctIndex, 20, optIdx);
+    updateSrsProgress(q.id, ok);
+    onRecordAnswer(q, ok, 20, optIdx);
   };
 
   const handlePageChange = (nextPage: number) => {
@@ -341,11 +453,17 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
         </div>
 
         {/* Summary KPI Strip inside Wrong Answer Bank */}
-        <div className="grid grid-cols-3 gap-3 pt-1">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
           <div className="bio-subpanel glass-card-3d rounded-xl px-4 py-3">
             <div className="text-[11px] text-[#554578] dark:text-[#B6ABD6]">সংরক্ষিত ভুল প্রশ্ন</div>
             <div className="text-xl font-bold font-mono-tabular text-rose-700 dark:text-rose-300 mt-0.5">
               {toBnDigits(allWrongItems.length)}টি
+            </div>
+          </div>
+          <div className="bio-subpanel glass-card-3d rounded-xl px-4 py-3">
+            <div className="text-[11px] text-[#554578] dark:text-[#B6ABD6]">আজকের স্মার্ট রিভিশন</div>
+            <div className="text-xl font-bold font-mono-tabular text-amber-700 dark:text-amber-300 mt-0.5">
+              {toBnDigits(dueTodayCount)}টি বাকি
             </div>
           </div>
           <div className="bio-subpanel glass-card-3d rounded-xl px-4 py-3">
@@ -363,7 +481,14 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
         </div>
       </section>
 
-      {allWrongItems.length === 0 ? (
+      {loadingQuestions && Object.keys(wrongAnswers).length > 0 ? (
+        <section className="bio-card rounded-2xl p-10 text-center space-y-3">
+          <Loader2 className="w-7 h-7 animate-spin text-[#6D4ACF] dark:text-[#C4B5FD] mx-auto" />
+          <div className="text-sm font-semibold text-[#1D1336] dark:text-[#F4F0FF]">
+            আপনার ভুল উত্তরের প্রশ্নগুলো লোড হচ্ছে...
+          </div>
+        </section>
+      ) : allWrongItems.length === 0 ? (
         <section className="bio-card rounded-2xl p-10 text-center space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/60 border border-white/90 dark:border-emerald-400/30 shadow-[0_8px_18px_-6px_rgba(5,150,105,0.22)] flex items-center justify-center mx-auto">
             <Sparkles className="w-6 h-6 text-emerald-700 dark:text-emerald-300" />
@@ -406,26 +531,55 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
           {/* Filter & Controls */}
           <section className="bio-card rounded-2xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              {/* Category Segmented Track */}
-              <div className="flex items-center gap-1 p-1 glass-segment-track rounded-xl">
-                {[
-                  { id: 'all' as const, label: `সকল (${toBnDigits(allWrongItems.length)})` },
-                  { id: 'board' as const, label: 'বোর্ড প্রশ্ন' },
-                  { id: 'admission' as const, label: 'এডমিশন প্রশ্ন' },
-                ].map((tab) => (
+              <div className="flex flex-wrap items-center gap-2">
+                {/* SRS Spaced Repetition Switcher */}
+                <div className="flex items-center gap-1 p-1 glass-segment-track rounded-xl">
                   <button
-                    key={tab.id}
                     type="button"
-                    onClick={() => setCategoryFilter(tab.id)}
+                    onClick={() => setSrsFilter('all')}
                     className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap ${
-                      categoryFilter === tab.id
+                      srsFilter === 'all'
                         ? 'glass-segment-active'
                         : 'text-[#554578] dark:text-[#B6ABD6] hover:text-[#1D1336] dark:hover:text-white'
                     }`}
                   >
-                    {tab.label}
+                    সব ভুল ({toBnDigits(allWrongItems.length)})
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => setSrsFilter('due_today')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap ${
+                      srsFilter === 'due_today'
+                        ? 'glass-segment-active'
+                        : 'text-[#554578] dark:text-[#B6ABD6] hover:text-[#1D1336] dark:hover:text-white'
+                    }`}
+                  >
+                    <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
+                    আজকের স্মার্ট রিভিশন ({toBnDigits(dueTodayCount)})
+                  </button>
+                </div>
+
+                {/* Category Segmented Track */}
+                <div className="flex items-center gap-1 p-1 glass-segment-track rounded-xl">
+                  {[
+                    { id: 'all' as const, label: 'সব উৎস' },
+                    { id: 'board' as const, label: 'বোর্ড প্রশ্ন' },
+                    { id: 'admission' as const, label: 'এডমিশন প্রশ্ন' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setCategoryFilter(tab.id)}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap ${
+                        categoryFilter === tab.id
+                          ? 'glass-segment-active'
+                          : 'text-[#554578] dark:text-[#B6ABD6] hover:text-[#1D1336] dark:hover:text-white'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
@@ -594,12 +748,22 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
                   <span className="font-mono-tabular font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
                     প্রশ্ন {toBnDigits(quizIndex + 1)} / {toBnDigits(filteredItems.length)}
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-rose-700 dark:text-rose-300 font-semibold">
                       ভুল হয়েছে {toBnDigits(activeQuizItem.record.wrongCount)} বার
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>{getSubjectById(activeQuizItem.question.subjectId)?.nameBn}</span>
+                    {onReportQuestion && (
+                      <button
+                        type="button"
+                        onClick={() => onReportQuestion(activeQuizItem.question)}
+                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium glass-btn-secondary text-[#554578] dark:text-[#B6ABD6] rounded-lg"
+                      >
+                        <Flag className="w-3 h-3 text-rose-500" />
+                        ভুল জানান
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -651,7 +815,7 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
                 </div>
 
                 {quizAnswers[activeQuizItem.question.id] !== undefined && (
-                  <div className="bio-subpanel rounded-xl p-4 space-y-2">
+                  <div className="bio-subpanel rounded-xl p-4 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
                         ব্যাখ্যা · {activeQuizItem.question.reference}
@@ -671,6 +835,10 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
                     <p className="text-xs sm:text-sm text-[#1D1336] dark:text-[#F4F0FF] leading-relaxed">
                       {activeQuizItem.question.explanation}
                     </p>
+                    <AiDoubtSolverPanel
+                      question={activeQuizItem.question}
+                      studentPickedIndex={quizAnswers[activeQuizItem.question.id]}
+                    />
                   </div>
                 )}
 
@@ -742,7 +910,7 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
                         <span>{getChapterById(q.chapterId)?.nameBn}</span>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => onToggleBookmark(q)}
@@ -755,6 +923,16 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
                           <Bookmark className="w-3.5 h-3.5" />
                           {bookmarks[q.id] ? 'সংরক্ষিত' : 'বুকমার্ক'}
                         </button>
+                        {onReportQuestion && (
+                          <button
+                            type="button"
+                            onClick={() => onReportQuestion(q)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-xl glass-btn-secondary text-[#554578] dark:text-[#B6ABD6]"
+                          >
+                            <Flag className="w-3.5 h-3.5 text-rose-500" />
+                            ভুল জানান
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => onRemoveWrongAnswer(q.id)}
@@ -826,23 +1004,26 @@ export const WrongAnswerBankView: React.FC<WrongAnswerBankViewProps> = ({
                     </div>
 
                     {showSolution && (
-                      <div className="bio-subpanel rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="space-y-1">
-                          <div className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
-                            ব্যাখ্যা · {q.reference}
+                      <div className="bio-subpanel rounded-xl p-4 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="space-y-1">
+                            <div className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+                              ব্যাখ্যা · {q.reference}
+                            </div>
+                            <p className="text-xs sm:text-sm text-[#1D1336] dark:text-[#F4F0FF] leading-relaxed">
+                              {q.explanation}
+                            </p>
                           </div>
-                          <p className="text-xs sm:text-sm text-[#1D1336] dark:text-[#F4F0FF] leading-relaxed">
-                            {q.explanation}
-                          </p>
+                          <button
+                            type="button"
+                            onClick={() => onOpenVisualLesson(q.visualLessonId)}
+                            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD] glass-btn-secondary rounded-xl"
+                          >
+                            <PlayCircle className="w-3.5 h-3.5" />
+                            ভিডিও ও ইনফোগ্রাফ
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => onOpenVisualLesson(q.visualLessonId)}
-                          className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD] glass-btn-secondary rounded-xl"
-                        >
-                          <PlayCircle className="w-3.5 h-3.5" />
-                          ভিডিও ও ইনফোগ্রাফ
-                        </button>
+                        <AiDoubtSolverPanel question={q} studentPickedIndex={userPick} />
                       </div>
                     )}
                   </article>

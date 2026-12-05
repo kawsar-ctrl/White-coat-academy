@@ -69,6 +69,11 @@ import {
   submitEnrollmentRequest,
 } from './services/accessStore';
 import {
+  adminResolveQuestionReport,
+  submitQuestionReport,
+  subscribeAllQuestionReports,
+} from './services/reportStore';
+import {
   AccessPolicyConfig,
   AdminContentBundle,
   AdminRoleEntry,
@@ -85,6 +90,7 @@ import {
   HscLevel,
   McqQuestion,
   PaymentMethod,
+  QuestionReportRecord,
   SubjectId,
   TargetExam,
   TestAttemptRecord,
@@ -105,6 +111,8 @@ import { SuperAdminPanelView } from './components/SuperAdminPanelView';
 import { EnrollmentModal } from './components/EnrollmentModal';
 import { AccessGateCard } from './components/AccessGateCard';
 import { LandingPageView } from './components/LandingPageView';
+import { ReportQuestionModal } from './components/ReportQuestionModal';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { BRAND_NAME, BrandLogo } from './components/BrandLogo';
 import { useTheme } from './hooks/useTheme';
 
@@ -146,6 +154,10 @@ function MedExcelApp() {
   const [myEnrollmentRequests, setMyEnrollmentRequests] = useState<EnrollmentRequestRecord[]>([]);
   const [allEnrollmentRequests, setAllEnrollmentRequests] = useState<EnrollmentRequestRecord[]>([]);
   const [enrollModalOpen, setEnrollModalOpen] = useState(false);
+
+  // Student Question Reports Queue & Active Modal
+  const [questionReports, setQuestionReports] = useState<QuestionReportRecord[]>([]);
+  const [reportingQuestion, setReportingQuestion] = useState<McqQuestion | null>(null);
 
   // Local guest fallback state
   const [localState, setLocalState] = useState<LocalProgressState>(() => loadLocalProgress());
@@ -365,6 +377,21 @@ function MedExcelApp() {
     return () => unsub();
   }, [authReady, user]);
 
+  // Live subscription to student MCQ error reports (Admin only)
+  useEffect(() => {
+    if (!authReady || !isCloudSuperAdmin) {
+      setQuestionReports([]);
+      return;
+    }
+    const unsub = subscribeAllQuestionReports(isCloudSuperAdmin, {
+      onChange: (list) => setQuestionReports(list),
+      onError: (err) => {
+        console.warn('Question reports warning:', err.message);
+      },
+    });
+    return () => unsub();
+  }, [authReady, isCloudSuperAdmin]);
+
   const handleSignIn = async () => {
     setAuthLoading(true);
     setAuthError(null);
@@ -447,6 +474,7 @@ function MedExcelApp() {
     setCloudAdmins([]);
     setMyEnrollmentRequests([]);
     setAllEnrollmentRequests([]);
+    setQuestionReports([]);
   };
 
   // Super Admin CRUD handlers (Cloud Firestore for Super Admin, localStorage sandbox otherwise)
@@ -1130,30 +1158,34 @@ function MedExcelApp() {
 
   if (showLanding) {
     return (
-      <LandingPageView
-        user={user}
-        authLoading={authLoading}
-        authError={authError}
-        onDismissAuthError={() => setAuthError(null)}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onSignIn={() => {
-          enterAppAfterSignInRef.current = true;
-          void handleSignIn();
-        }}
-        onEnterApp={(tab = 'dashboard') => {
-          if (tab === 'practice') {
-            setPracticeSubject('all');
-            setPracticeChapter('all');
-          }
-          if (tab === 'medical_model') {
-            setAutoStartPastYearKey(0);
-          }
-          setActiveTab(isCloudSuperAdmin && tab === 'dashboard' ? 'admin' : tab);
-          setShowLanding(false);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
+      <>
+        <LandingPageView
+          user={user}
+          authLoading={authLoading}
+          authError={authError}
+          onDismissAuthError={() => setAuthError(null)}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          accessPolicy={accessPolicy}
+          onSignIn={() => {
+            enterAppAfterSignInRef.current = true;
+            void handleSignIn();
+          }}
+          onEnterApp={(tab = 'dashboard') => {
+            if (tab === 'practice') {
+              setPracticeSubject('all');
+              setPracticeChapter('all');
+            }
+            if (tab === 'medical_model') {
+              setAutoStartPastYearKey(0);
+            }
+            setActiveTab(isCloudSuperAdmin && tab === 'dashboard' ? 'admin' : tab);
+            setShowLanding(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+        <OfflineIndicator />
+      </>
     );
   }
 
@@ -1290,6 +1322,7 @@ function MedExcelApp() {
             onRecordAnswer={(q, ok, sec, optIdx) => void handleRecordAnswer(q, ok, sec, optIdx)}
             onToggleBookmark={(q) => void handleToggleBookmark(q)}
             onOpenVisualLesson={handleOpenVisualLesson}
+            onReportQuestion={(q) => setReportingQuestion(q)}
           />
         )}
 
@@ -1307,6 +1340,7 @@ function MedExcelApp() {
               setActiveTab('medical_model');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onReportQuestion={(q) => setReportingQuestion(q)}
           />
         )}
 
@@ -1321,6 +1355,7 @@ function MedExcelApp() {
             onToggleBookmark={(q) => void handleToggleBookmark(q)}
             onOpenVisualLesson={handleOpenVisualLesson}
             onNavigateTab={setActiveTab}
+            onReportQuestion={(q) => setReportingQuestion(q)}
           />
         )}
 
@@ -1332,6 +1367,7 @@ function MedExcelApp() {
             onSaveAttempt={handleSaveTestAttempt}
             onOpenVisualLesson={handleOpenVisualLesson}
             onPracticeChapter={handlePracticeChapter}
+            onReportQuestion={(q) => setReportingQuestion(q)}
           />
         )}
 
@@ -1393,6 +1429,12 @@ function MedExcelApp() {
                 : Promise.reject(new Error('এডমিন সাইন-ইন প্রয়োজন'))
             }
             onSetUserAccessTier={adminSetUserAccessTier}
+            questionReports={questionReports}
+            onResolveQuestionReport={(reportId, status, adminNote) =>
+              user
+                ? adminResolveQuestionReport(user, reportId, status, adminNote)
+                : Promise.reject(new Error('এডমিন সাইন-ইন প্রয়োজন'))
+            }
           />
         )}
           </>
@@ -1410,6 +1452,16 @@ function MedExcelApp() {
         onSignIn={handleSignIn}
         onSubmitEnrollment={handleSubmitEnrollment}
       />
+
+      <ReportQuestionModal
+        question={reportingQuestion}
+        onClose={() => setReportingQuestion(null)}
+        onSubmitReport={async (input) => {
+          await submitQuestionReport(user, input);
+        }}
+      />
+
+      <OfflineIndicator />
 
       <footer className="relative z-10 border-t border-white/80 dark:border-white/10 bg-white/55 dark:bg-[#100B20]/75 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] mt-12 transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#554578] dark:text-[#B6ABD6]">

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="wcaBg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="52%" stop-color="#6D4ACF"/>
+      <stop offset="100%" stop-color="#27145A"/>
+    </linearGradient>
+    <linearGradient id="wcaCrest" x1="150" y1="120" x2="362" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EDE7FE"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#wcaBg)"/>
+  <rect x="20" y="20" width="472" height="472" rx="96" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="6"/>
+  <!-- Stylized Medical Shield + White Coat Lapel & Stethoscope Cross -->
+  <path d="M256 108L374 152V252C374 326 323 383 256 408C189 383 138 326 138 252V152L256 108Z" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="8"/>
+  <path d="M232 180H280V228H328V276H280V324H232V276H184V228H232V180Z" fill="url(#wcaCrest)"/>
+  <circle cx="256" cy="252" r="22" fill="#6D4ACF"/>
+  <circle cx="256" cy="252" r="9" fill="#FFFFFF"/>
+</svg>

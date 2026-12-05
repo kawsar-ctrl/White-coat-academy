@@ -845,6 +845,81 @@
         "amountBdt", "paymentMethod", "senderNumber", "transactionId", "studentNote",
         "status", "createdAt", "updatedAt"
       ]
+    },
+    "QuestionReport": {
+      "title": "MCQ Error & Typo Report",
+      "description": "Student-submitted report flagging an error, typo, or explanation issue in a built-in or custom MCQ.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "questionId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "enum": ["bio_1", "bio_2", "chem_1", "chem_2", "phys_1", "phys_2", "eng", "gk"]
+        },
+        "chapterId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "questionPreview": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["wrong_answer", "typo_question", "wrong_explanation", "wrong_option", "duplicate_or_unclear"]
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "reporterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "resolved", "dismissed"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "resolvedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id", "questionId", "subjectId", "chapterId", "questionPreview",
+        "reason", "details", "reporterUid", "reporterName", "status",
+        "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -903,6 +978,10 @@
     "/enrollmentRequests/{requestId}": {
       "schema": { "$ref": "#/entities/EnrollmentRequest" },
       "description": "Student payment TrxID requests for 1-year Full Access enrollment reviewed by Super Admins."
+    },
+    "/questionReports/{reportId}": {
+      "schema": { "$ref": "#/entities/QuestionReport" },
+      "description": "Student error/typo reports on MCQ questions reviewed by admins."
     }
   }
 }

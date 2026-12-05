@@ -4,6 +4,7 @@ import { User } from 'firebase/auth';
 import { AppTab, ResolvedUserAccess } from '../types/learning';
 import { ThemeMode } from '../hooks/useTheme';
 import { BRAND_NAME, BrandLogo } from './BrandLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface TopBarProps {
   activeTab: AppTab;
@@ -125,8 +126,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           })}
         </nav>
 
-        {/* Zone 3: Plan Status + Theme Toggle + Primary Action */}
+        {/* Zone 3: Plan Status + PWA Install + Theme Toggle + Primary Action */}
         <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton compact />
+
           {onOpenEnrollModal && resolvedAccess && (
             <button
               type="button"
