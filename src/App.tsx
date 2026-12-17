@@ -267,14 +267,21 @@ function MedExcelApp() {
       onTestAttempts: (attempts) => setCloudTestAttempts(attempts),
       onBookmarks: (bms) => setCloudBookmarks(bms),
       onWrongAnswers: (was) => setCloudWrongAnswers(was),
-      onError: (err) => setRuntimeError(err),
+      onError: (err) => {
+        const msg = err.message.toLowerCase();
+        if (msg.includes('the client is offline') || msg.includes('unavailable')) {
+          setAuthError('ক্লাউড সংযোগ সাময়িকভাবে বিচ্ছিন্ন; পুনরায় সংযোগের চেষ্টা চলছে।');
+        } else {
+          setRuntimeError(err);
+        }
+      },
     });
     return () => unsub();
   }, [authReady, user, profileReady]);
 
   // Live subscription to Super Admin dynamic curriculum (published for all, all statuses for Super Admin)
   useEffect(() => {
-    if (!authReady) return;
+    if (!authReady || (showLanding && !user)) return;
     const unsub = subscribeAdminContent(isCloudSuperAdmin, {
       onInfographics: (items) =>
         setCloudAdminContent((prev) => ({ ...prev, infographics: items })),
@@ -298,7 +305,7 @@ function MedExcelApp() {
       },
     });
     return () => unsub();
-  }, [authReady, isCloudSuperAdmin]);
+  }, [authReady, isCloudSuperAdmin, showLanding, user]);
 
   // Live subscription to Cloud User Directory (bootstrapped primary Super Admin)
   useEffect(() => {
@@ -324,7 +331,7 @@ function MedExcelApp() {
   }, []);
 
   useEffect(() => {
-    if (!authReady) return;
+    if (!authReady || (showLanding && !user)) return;
     const unsub = subscribeDailyTopPerformers(todayDateKey, {
       onChange: (entries) => setDailyPerformers(entries),
       onError: (err) => {
@@ -332,7 +339,7 @@ function MedExcelApp() {
       },
     });
     return () => unsub();
-  }, [authReady, todayDateKey]);
+  }, [authReady, todayDateKey, showLanding, user]);
 
   // Live subscription to Dynamic Access Policy (publicly readable)
   useEffect(() => {
