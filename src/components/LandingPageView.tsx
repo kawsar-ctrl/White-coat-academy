@@ -16,9 +16,9 @@ import {
   XCircle,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import farhanaStoryImg from '../assets/images/story_mbbs_farhana_1795542509763.jpg';
-import tanvirStoryImg from '../assets/images/story_mbbs_tanvir_1795542510452.jpg';
-import nusratStoryImg from '../assets/images/story_mbbs_nusrat_1795542511441.jpg';
+import farhanaStoryImg from '../assets/images/student_farhana_studio_1797576357877.jpg';
+import tanvirStoryImg from '../assets/images/student_tanvir_library_1797576355179.jpg';
+import nusratStoryImg from '../assets/images/student_nusrat_campus_1797576358936.jpg';
 import { BRAND_NAME, BrandLogo } from './BrandLogo';
 import { HeroSmartClassroomSlider } from './HeroSmartClassroomSlider';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -67,7 +67,7 @@ const SUCCESS_STORIES: SuccessStory[] = [
     batch: 'ব্যাচ K-80',
     attemptNote: 'প্রথমবারেই সুযোগপ্রাপ্ত',
     image: farhanaStoryImg,
-    imageAlt: 'ঢাকা মেডিকেল কলেজের করিডোরে সাদা অ্যাপ্রোন ও বই হাতে ফারহানা তাবাসসুম',
+    imageAlt: 'আধুনিক মেডিকেল বিশ্ববিদ্যালয়ের আলোকিত অ্যাট্রিয়ামে সাদা অ্যাপ্রোন ও বই হাতে ফারহানা তাবাসসুম',
     beforeScore: 'শুরুর মক স্কোর: ৫৮.৫',
     finalScore: 'চূড়ান্ত নেট স্কোর: ৮৬.৫',
     dailyHours: 'দৈনিক ৯ ঘণ্টা',
@@ -90,7 +90,7 @@ const SUCCESS_STORIES: SuccessStory[] = [
     batch: 'ব্যাচ SM-51',
     attemptNote: 'প্রথমবারেই সুযোগপ্রাপ্ত',
     image: tanvirStoryImg,
-    imageAlt: 'মেডিকেল কলেজের পাঠাগারে পড়াশোনায় মনোযোগী তানভীর আহমেদ চৌধুরী',
+    imageAlt: 'আধুনিক কাঁচঘেরা মেডিকেল লাইব্রেরিতে পড়াশোনায় মনোযোগী তানভীর আহমেদ চৌধুরী',
     beforeScore: 'শুরুর মক স্কোর: ৬১.০',
     finalScore: 'চূড়ান্ত নেট স্কোর: ৮২.৭৫',
     dailyHours: 'দৈনিক ৮.৫ ঘণ্টা',
@@ -113,7 +113,7 @@ const SUCCESS_STORIES: SuccessStory[] = [
     batch: 'ব্যাচ CMC-66',
     attemptNote: 'দ্বিতীয়বার চেষ্টায় সফল',
     image: nusratStoryImg,
-    imageAlt: 'মেডিকেল কলেজ হাসপাতালের সামনে সাদা অ্যাপ্রোনে নুসরাত জাহান সুলতানা',
+    imageAlt: 'সবুজে ঘেরা আধুনিক মেডিকেল কলেজ ক্যাম্পাস চত্বরে সাদা অ্যাপ্রোনে নুসরাত জাহান সুলতানা',
     beforeScore: '১ম বারের স্কোর: ৬৯.২৫',
     finalScore: '২য় বার নেট স্কোর: ৮১.৫',
     dailyHours: 'দৈনিক ১০ ঘণ্টা',

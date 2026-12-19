@@ -238,11 +238,13 @@ function MedExcelApp() {
             setShowLanding(false);
           } else if (!adminFlag) {
             wasCloudSuperAdminRef.current = false;
+            setActiveTab((prev) => (prev === 'admin' ? 'dashboard' : prev));
           }
           setProfileReady(true);
         } catch (err) {
           wasCloudSuperAdminRef.current = false;
           setIsCloudSuperAdmin(false);
+          setActiveTab((prev) => (prev === 'admin' ? 'dashboard' : prev));
           const errorObj = err instanceof Error ? err : new Error(String(err));
           const msg = errorObj.message.toLowerCase();
           if (msg.includes('the client is offline') || msg.includes('unavailable')) {
@@ -254,10 +256,17 @@ function MedExcelApp() {
       } else {
         wasCloudSuperAdminRef.current = false;
         setIsCloudSuperAdmin(false);
+        setActiveTab((prev) => (prev === 'admin' ? 'dashboard' : prev));
       }
     });
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'admin' && (!user || !isCloudSuperAdmin)) {
+      setActiveTab('dashboard');
+    }
+  }, [activeTab, user, isCloudSuperAdmin]);
 
   useEffect(() => {
     if (!authReady || !user || !profileReady) return;
@@ -1186,7 +1195,11 @@ function MedExcelApp() {
             if (tab === 'medical_model') {
               setAutoStartPastYearKey(0);
             }
-            setActiveTab(isCloudSuperAdmin && tab === 'dashboard' ? 'admin' : tab);
+            if (tab === 'admin' && (!user || !isCloudSuperAdmin)) {
+              setActiveTab('dashboard');
+            } else {
+              setActiveTab(user && isCloudSuperAdmin && tab === 'dashboard' ? 'admin' : tab);
+            }
             setShowLanding(false);
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
@@ -1209,6 +1222,7 @@ function MedExcelApp() {
       <TopBar
         activeTab={activeTab}
         onSelectTab={(tab) => {
+          if (tab === 'admin' && (!user || !isCloudSuperAdmin)) return;
           if (tab === 'practice') {
             setPracticeSubject('all');
             setPracticeChapter('all');
@@ -1226,7 +1240,7 @@ function MedExcelApp() {
         theme={theme}
         onToggleTheme={toggleTheme}
         resolvedAccess={resolvedAccess}
-        isCloudSuperAdmin={isCloudSuperAdmin}
+        isCloudSuperAdmin={Boolean(user && isCloudSuperAdmin)}
         onOpenEnrollModal={() => setEnrollModalOpen(true)}
         onBackToLanding={() => {
           setShowLanding(true);
@@ -1392,18 +1406,21 @@ function MedExcelApp() {
         {activeTab === 'worksheets' && (
           <WorksheetsView
             worksheets={publishedWorksheets}
-            isAdmin={isCloudSuperAdmin}
+            isAdmin={Boolean(user && isCloudSuperAdmin)}
             onPracticeChapter={handlePracticeChapter}
             onOpenVisualLesson={handleOpenVisualLesson}
-            onNavigateTab={setActiveTab}
+            onNavigateTab={(tab) => {
+              if (tab === 'admin' && (!user || !isCloudSuperAdmin)) return;
+              setActiveTab(tab);
+            }}
           />
         )}
 
-        {activeTab === 'admin' && isCloudSuperAdmin && (
+        {activeTab === 'admin' && user && isCloudSuperAdmin && (
           <SuperAdminPanelView
             user={user}
             isCloudSuperAdmin={isCloudSuperAdmin}
-            content={isCloudSuperAdmin ? cloudAdminContent : localAdminContent}
+            content={cloudAdminContent}
             cloudUsers={cloudUsers}
             cloudAdmins={cloudAdmins}
             accessPolicy={accessPolicy}

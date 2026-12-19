@@ -453,7 +453,7 @@ export function resolveUserAccess(input: {
   const { user, cloudProfile, isCloudSuperAdmin, policy, todayAttempted } = input;
   const now = input.nowMs ?? Date.now();
 
-  if (isCloudSuperAdmin) {
+  if (user && isCloudSuperAdmin) {
     return {
       tier: 'admin',
       hasFullAccess: true,
@@ -545,7 +545,13 @@ export function resolveUserAccess(input: {
       questionBankLimit: null,
       visualLessonLimit: null,
       labelBn: 'লাইফটাইম VIP প্রো',
-      canAccessTab: () => ({ allowed: true }),
+      canAccessTab: (tab: AppTab) =>
+        tab === 'admin'
+          ? {
+              allowed: false,
+              reasonBn: 'এই ড্যাশবোর্ড শুধুমাত্র অনুমোদিত এডমিনের জন্য সংরক্ষিত।',
+            }
+          : { allowed: true },
     };
   }
 
@@ -572,7 +578,13 @@ export function resolveUserAccess(input: {
         questionBankLimit: null,
         visualLessonLimit: null,
         labelBn: `অ্যানুয়াল প্রো (${daysLeft} দিন বাকি)`,
-        canAccessTab: () => ({ allowed: true }),
+        canAccessTab: (tab: AppTab) =>
+          tab === 'admin'
+            ? {
+                allowed: false,
+                reasonBn: 'এই ড্যাশবোর্ড শুধুমাত্র অনুমোদিত এডমিনের জন্য সংরক্ষিত।',
+              }
+            : { allowed: true },
       };
     }
 

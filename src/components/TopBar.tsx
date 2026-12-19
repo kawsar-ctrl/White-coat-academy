@@ -52,9 +52,10 @@ export const TopBar: React.FC<TopBarProps> = ({
   const [avatarFailed, setAvatarFailed] = useState(false);
   const resolvedAvatar = (profilePhotoUrl || user?.photoURL || '').trim();
   const isDark = theme === 'dark';
-  const visibleNavItems = isCloudSuperAdmin
-    ? [...NAV_ITEMS, { id: 'admin' as AppTab, label: 'এডমিন ড্যাশবোর্ড' }]
-    : NAV_ITEMS;
+  const visibleNavItems =
+    user && isCloudSuperAdmin
+      ? [...NAV_ITEMS, { id: 'admin' as AppTab, label: 'এডমিন ড্যাশবোর্ড' }]
+      : NAV_ITEMS;
 
   const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
   const toBn = (n: number) => String(n).replace(/\d/g, (d) => bnDigits[Number(d)] ?? d);
