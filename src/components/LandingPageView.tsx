@@ -25,6 +25,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 import { AccessPolicyConfig, AppTab } from '../types/learning';
 import { ThemeMode } from '../hooks/useTheme';
 import { TOTAL_BUILT_IN_QUESTION_COUNT } from '../data/questions';
+import { BOARD_NAMES, BUILT_IN_CHAPTER_COUNTS } from '../data/questionMetadata';
 import { DEFAULT_ACCESS_POLICY } from '../services/accessStore';
 import { toBnDigits } from '../data/bioQuestionHelpers';
 
@@ -392,7 +393,9 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
   const activeGuidance =
     GUIDANCE_TABS.find((tab) => tab.id === activeGuidanceId) ?? GUIDANCE_TABS[0];
 
-  const totalQuestionsBn = toBnDigits(TOTAL_BUILT_IN_QUESTION_COUNT.toLocaleString('en-US'));
+  const totalQuestionsBn = toBnDigits(TOTAL_BUILT_IN_QUESTION_COUNT.toLocaleString('en-IN'));
+  const totalBoardsBn = toBnDigits(BOARD_NAMES.length);
+  const totalChaptersBn = toBnDigits(Object.keys(BUILT_IN_CHAPTER_COUNTS).length);
   const isDark = theme === 'dark';
 
   const sampleAnsweredCount = Object.keys(sampleAnswers).length;
@@ -562,19 +565,19 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
               {/* Left Column: Vision Headline, Concrete Value Prop & Primary CTA */}
               <div className="lg:col-span-6 flex flex-col justify-between space-y-6">
-                <div className="space-y-5">
-                  <p className="text-xs sm:text-sm font-medium text-[#554578] dark:text-[#B6ABD6]">
+                <div className="space-y-4">
+                  <p className="text-xs sm:text-[13px] font-medium tracking-[0.01em] text-[#6D4ACF] dark:text-[#C4B5FD]">
                     মেডিকেল ও ডেন্টাল ভর্তি প্রস্তুতি · একাদশ–দ্বাদশ বিজ্ঞান বিভাগ
                   </p>
 
                   <h1
-                    className="font-bold tracking-tight text-[#1D1336] dark:text-[#F7F4FF] leading-[1.16] max-w-2xl"
-                    style={{ fontSize: 'clamp(2.1rem, 3.8vw, 3.4rem)' }}
+                    className="font-bold tracking-normal text-[#1D1336] dark:text-[#F8F5FF] leading-[1.16] max-w-2xl"
+                    style={{ fontSize: 'clamp(2.2rem, 3.9vw, 3.55rem)' }}
                   >
                     সাদা অ্যাপ্রোন আর স্টেথোস্কোপের স্বপ্ন এখন আরও কাছাকাছি
                   </h1>
 
-                  <p className="text-base sm:text-[17px] text-[#4B3B6E] dark:text-[#C5BCE2] leading-relaxed max-w-xl">
+                  <p className="text-[15px] sm:text-base font-normal text-[#4E406F] dark:text-[#BFB5DC] leading-[1.72] max-w-[54ch]">
                     একজন দক্ষ চিকিৎসক হওয়ার দীর্ঘ যাত্রা শুরু হয় সঠিক দিকনির্দেশনা ও
                     নিয়মিত অনুশীলনের মাধ্যমে। জীববিজ্ঞান, রসায়ন, পদার্থবিজ্ঞান, ইংরেজি ও
                     সাধারণ জ্ঞানের {totalQuestionsBn}+ যাচাইকৃত প্রশ্ন এবং পূর্ণাঙ্গ
@@ -631,53 +634,78 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
           </div>
 
           {/* Full-Width 4-Column Quantitative Strip Below Hero Split */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            <div className="bio-card rounded-2xl p-5 space-y-1.5">
-              <div className="text-2xl sm:text-3xl font-bold text-[#1D1336] dark:text-[#F4F0FF] font-mono-tabular tabular-nums">
-                {totalQuestionsBn}+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-stretch">
+            <div className="bio-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-3 h-full">
+              <div className="flex items-baseline gap-1.5 leading-none">
+                <span className="text-[2rem] sm:text-[2.2rem] font-bold tracking-tight font-mono-tabular tabular-nums text-[#1D1336] dark:text-[#F4F0FF]">
+                  {totalQuestionsBn}+
+                </span>
               </div>
-              <div className="text-sm font-semibold text-[#1D1336] dark:text-[#F4F0FF]">
-                যাচাইকৃত ও ব্যাখ্যাসহ MCQ
+              <div className="space-y-1">
+                <div className="text-[15px] font-semibold text-[#1D1336] dark:text-[#F1ECFF] leading-snug">
+                  যাচাইকৃত ও ব্যাখ্যাসহ MCQ
+                </div>
+                <p className="text-xs font-normal text-[#5E5080] dark:text-[#ACA0CE] leading-snug">
+                  ৫ বিষয় · ব্যাখ্যাসহ সমাধান
+                </p>
               </div>
-              <p className="text-xs text-[#554578] dark:text-[#B6ABD6] leading-relaxed">
-                জীববিজ্ঞান, রসায়ন, পদার্থবিজ্ঞান, ইংরেজি ও সাধারণ জ্ঞানের পূর্ণাঙ্গ সংগ্রহ
-              </p>
             </div>
 
-            <div className="bio-card rounded-2xl p-5 space-y-1.5">
-              <div className="text-2xl sm:text-3xl font-bold text-[#1D1336] dark:text-[#F4F0FF] font-mono-tabular tabular-nums">
-                ১০০ নম্বর · ৬০ মিনিট
+            <div className="bio-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-3 h-full">
+              <div className="flex items-baseline gap-1.5 leading-none">
+                <span className="text-[2rem] sm:text-[2.2rem] font-bold tracking-tight font-mono-tabular tabular-nums text-[#1D1336] dark:text-[#F4F0FF]">
+                  ১০০
+                </span>
+                <span className="text-sm font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+                  নম্বর
+                </span>
               </div>
-              <div className="text-sm font-semibold text-[#1D1336] dark:text-[#F4F0FF]">
-                মেডিকেল মডেল টেস্ট
+              <div className="space-y-1">
+                <div className="text-[15px] font-semibold text-[#1D1336] dark:text-[#F1ECFF] leading-snug">
+                  মেডিকেল মডেল টেস্ট
+                </div>
+                <p className="text-xs font-normal text-[#5E5080] dark:text-[#ACA0CE] leading-snug tabular-nums">
+                  ৬০ মিনিট · −০.২৫ নেগেটিভ
+                </p>
               </div>
-              <p className="text-xs text-[#554578] dark:text-[#B6ABD6] leading-relaxed">
-                ভর্তি পরীক্ষার অনুরূপ মানবণ্টন ও -০.২৫ নেগেটিভ মার্কিং বিশ্লেষণ
-              </p>
             </div>
 
-            <div className="bio-card rounded-2xl p-5 space-y-1.5">
-              <div className="text-2xl sm:text-3xl font-bold text-[#1D1336] dark:text-[#F4F0FF] font-mono-tabular tabular-nums">
-                অধ্যায়ভিত্তিক ভুল ব্যাংক
+            <div className="bio-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-3 h-full">
+              <div className="flex items-baseline gap-1.5 leading-none">
+                <span className="text-[2rem] sm:text-[2.2rem] font-bold tracking-tight font-mono-tabular tabular-nums text-[#1D1336] dark:text-[#F4F0FF]">
+                  {totalBoardsBn}
+                </span>
+                <span className="text-sm font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+                  টি বোর্ড
+                </span>
               </div>
-              <div className="text-sm font-semibold text-[#1D1336] dark:text-[#F4F0FF]">
-                দুর্বলতা চিহ্নিতকরণ
+              <div className="space-y-1">
+                <div className="text-[15px] font-semibold text-[#1D1336] dark:text-[#F1ECFF] leading-snug">
+                  সব অধ্যায়ের ভুল ব্যাংক
+                </div>
+                <p className="text-xs font-normal text-[#5E5080] dark:text-[#ACA0CE] leading-snug tabular-nums">
+                  {totalChaptersBn}টি অধ্যায় · স্বয়ংক্রিয় রিভিশন
+                </p>
               </div>
-              <p className="text-xs text-[#554578] dark:text-[#B6ABD6] leading-relaxed">
-                প্রতিটি ভুল উত্তর স্বয়ংক্রিয়ভাবে সংরক্ষিত হয় দ্রুত পুনরাবৃত্তির জন্য
-              </p>
             </div>
 
-            <div className="bio-card rounded-2xl p-5 space-y-1.5">
-              <div className="text-2xl sm:text-3xl font-bold text-[#1D1336] dark:text-[#F4F0FF] font-mono-tabular tabular-nums">
-                ১০+ বছরের প্রশ্ন
+            <div className="bio-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-3 h-full">
+              <div className="flex items-baseline gap-1.5 leading-none">
+                <span className="text-[2rem] sm:text-[2.2rem] font-bold tracking-tight font-mono-tabular tabular-nums text-[#1D1336] dark:text-[#F4F0FF]">
+                  ১০+
+                </span>
+                <span className="text-sm font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+                  বছর
+                </span>
               </div>
-              <div className="text-sm font-semibold text-[#1D1336] dark:text-[#F4F0FF]">
-                বিগত প্রশ্ন ও ভিজ্যুয়াল লেসন
+              <div className="space-y-1">
+                <div className="text-[15px] font-semibold text-[#1D1336] dark:text-[#F1ECFF] leading-snug">
+                  বিগত ভর্তি প্রশ্ন
+                </div>
+                <p className="text-xs font-normal text-[#5E5080] dark:text-[#ACA0CE] leading-snug">
+                  সমাধান ও ভিজ্যুয়াল লেসন
+                </p>
               </div>
-              <p className="text-xs text-[#554578] dark:text-[#B6ABD6] leading-relaxed">
-                বিগত মেডিকেল-ডেন্টাল প্রশ্নের পাশাপাশি ইনফোগ্রাফিক ও অনুশীলন ওয়ার্কশীট
-              </p>
             </div>
           </div>
         </section>
@@ -689,13 +717,13 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
           <div className="bio-card rounded-3xl p-6 sm:p-8 lg:p-10 space-y-6">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1.5 max-w-2xl">
-                <p className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+                <p className="text-xs font-medium tracking-[0.015em] text-[#6D4ACF] dark:text-[#C4B5FD]">
                   লগইন ছাড়াই তাৎক্ষণিক যাচাই · লাইভ স্যাম্পল কুইজ
                 </p>
-                <h2 className="text-xl sm:text-2xl font-bold text-[#1D1336] dark:text-[#F4F0FF]">
+                <h2 className="text-[1.4rem] sm:text-[1.75rem] font-bold tracking-normal leading-[1.26] text-[#1D1336] dark:text-[#F8F5FF]">
                   এখনই ৩টি মেডিকেল প্রশ্ন সমাধান করে আপনার প্রস্তুতি যাচাই করুন
                 </h2>
-                <p className="text-xs sm:text-sm text-[#554578] dark:text-[#B6ABD6]">
+                <p className="text-xs sm:text-sm font-normal leading-relaxed text-[#5E5080] dark:text-[#ACA0CE]">
                   সঠিক উত্তর নির্বাচন করলেই তাৎক্ষণিক ফলাফল ও পাঠ্যবই-ভিত্তিক ব্যাখ্যা দেখতে পাবেন।
                 </p>
               </div>
@@ -819,13 +847,13 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
             ============================================================ */}
         <section id="stories" className="scroll-mt-24 space-y-8">
           <div className="max-w-2xl space-y-2.5">
-            <p className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+            <p className="text-xs font-medium tracking-[0.015em] text-[#6D4ACF] dark:text-[#C4B5FD] tabular-nums">
               ০১. প্রস্তুতির আদর্শ মডেল ও রুটিন
             </p>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#1D1336] dark:text-[#F4F0FF]">
+            <h2 className="text-[1.6rem] sm:text-[2rem] lg:text-[2.25rem] font-bold tracking-normal leading-[1.24] text-[#1D1336] dark:text-[#F8F5FF]">
               এমবিবিএস পড়ুয়াদের সাদা অ্যাপ্রোন অর্জনের আদর্শ কৌশল
             </h2>
-            <p className="text-sm sm:text-base text-[#554578] dark:text-[#B6ABD6] leading-relaxed">
+            <p className="text-sm sm:text-[15.5px] font-normal text-[#5E5080] dark:text-[#BFB5DC] leading-[1.7] max-w-[60ch]">
               প্রস্তুতির আদর্শ কৌশল বোঝাতে তৈরি বাস্তবসম্মত কেস-স্টাডি ও রুটিন — কীভাবে শুরুর
               জড়তা কাটিয়ে, ভুল বিশ্লেষণ ও সময়নিষ্ঠ পরীক্ষার মাধ্যমে শীর্ষ মেধাতালিকায় জায়গা করে
               নেওয়া যায়, নিচের ৩টি মডিউল থেকে তা দেখুন।
@@ -869,7 +897,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                     <div className="text-xs text-[#554578] dark:text-[#B6ABD6] font-mono-tabular tabular-nums">
                       {story.meritRank} · {story.batch} · {story.attemptNote}
                     </div>
-                    <h3 className="text-lg font-bold text-[#1D1336] dark:text-[#F4F0FF]">
+                    <h3 className="text-[17px] font-semibold leading-snug text-[#1D1336] dark:text-[#F4F0FF]">
                       {story.name}
                     </h3>
                     <p className="text-xs font-medium text-[#6D4ACF] dark:text-[#C4B5FD]">
@@ -934,13 +962,13 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
         <section id="guidance" className="scroll-mt-24 space-y-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl space-y-2.5">
-              <p className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+              <p className="text-xs font-medium tracking-[0.015em] text-[#6D4ACF] dark:text-[#C4B5FD] tabular-nums">
                 ০২. প্রস্তুতি নির্দেশনা ও কৌশল
               </p>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#1D1336] dark:text-[#F4F0FF]">
+              <h2 className="text-[1.6rem] sm:text-[2rem] lg:text-[2.25rem] font-bold tracking-normal leading-[1.24] text-[#1D1336] dark:text-[#F8F5FF]">
                 চিকিৎসক হওয়ার লক্ষ্যে গোছানো দিকনির্দেশনা
               </h2>
-              <p className="text-sm sm:text-base text-[#554578] dark:text-[#B6ABD6] leading-relaxed">
+              <p className="text-sm sm:text-[15.5px] font-normal text-[#5E5080] dark:text-[#BFB5DC] leading-[1.7] max-w-[60ch]">
                 কেবল বেশি সময় পড়লেই নয়, সঠিক কৌশলে পড়লে অল্প সময়েও আত্মবিশ্বাসের সাথে
                 সিলেবাস আয়ত্ত করা সম্ভব। নিচের ধাপগুলো থেকে প্রয়োজনীয় নির্দেশনা বেছে নিন।
               </p>
@@ -1001,14 +1029,14 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                   className="bio-subpanel rounded-2xl p-5 sm:p-6 space-y-2"
                 >
                   <div className="flex items-baseline gap-2.5">
-                    <span className="text-sm font-bold text-[#6D4ACF] dark:text-[#C4B5FD] font-mono-tabular tabular-nums">
+                    <span className="text-sm font-semibold text-[#6D4ACF] dark:text-[#C4B5FD] tabular-nums">
                       {rule.index}
                     </span>
-                    <h4 className="text-base sm:text-lg font-bold text-[#1D1336] dark:text-[#F4F0FF]">
+                    <h4 className="text-[16px] sm:text-[17px] font-semibold leading-snug text-[#1D1336] dark:text-[#F4F0FF]">
                       {rule.title}
                     </h4>
                   </div>
-                  <p className="text-sm text-[#4B3B6E] dark:text-[#C5BCE2] leading-relaxed">
+                  <p className="text-sm font-normal text-[#4E406F] dark:text-[#BFB5DC] leading-[1.68]">
                     {rule.detail}
                   </p>
                 </div>
@@ -1022,10 +1050,10 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
             ============================================================ */}
         <section id="inspiration" className="scroll-mt-24 space-y-10">
           <div className="max-w-2xl space-y-2.5">
-            <p className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+            <p className="text-xs font-medium tracking-[0.015em] text-[#6D4ACF] dark:text-[#C4B5FD] tabular-nums">
               ০৩. অনুপ্রেরণা ও অঙ্গীকার
             </p>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#1D1336] dark:text-[#F4F0FF]">
+            <h2 className="text-[1.6rem] sm:text-[2rem] lg:text-[2.25rem] font-bold tracking-normal leading-[1.24] text-[#1D1336] dark:text-[#F8F5FF]">
               হতাশ না হয়ে এগিয়ে চলার তিনটি মূলমন্ত্র
             </h2>
           </div>
@@ -1033,13 +1061,13 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {INSPIRATION_PILLARS.map((item) => (
               <div key={item.number} className="bio-card rounded-2xl p-6 space-y-3">
-                <div className="text-sm font-bold text-[#6D4ACF] dark:text-[#C4B5FD] font-mono-tabular tabular-nums">
+                <div className="text-sm font-semibold text-[#6D4ACF] dark:text-[#C4B5FD] tabular-nums">
                   {item.number}
                 </div>
-                <h3 className="text-lg font-bold text-[#1D1336] dark:text-[#F4F0FF]">
+                <h3 className="text-[17px] font-semibold leading-snug text-[#1D1336] dark:text-[#F4F0FF]">
                   {item.title}
                 </h3>
-                <p className="text-sm text-[#4B3B6E] dark:text-[#C5BCE2] leading-relaxed">
+                <p className="text-sm font-normal text-[#4E406F] dark:text-[#BFB5DC] leading-[1.68]">
                   {item.quote}
                 </p>
               </div>
@@ -1089,13 +1117,13 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
             ============================================================ */}
         <section id="pricing" className="scroll-mt-24 space-y-8">
           <div className="max-w-2xl space-y-2.5">
-            <p className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+            <p className="text-xs font-medium tracking-[0.015em] text-[#6D4ACF] dark:text-[#C4B5FD] tabular-nums">
               ০৪. স্বচ্ছ সাবস্ক্রিপশন ও ফ্রি ট্রায়াল
             </p>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#1D1336] dark:text-[#F4F0FF]">
+            <h2 className="text-[1.6rem] sm:text-[2rem] lg:text-[2.25rem] font-bold tracking-normal leading-[1.24] text-[#1D1336] dark:text-[#F8F5FF]">
               বিনামূল্যে যাচাই করে তারপর সম্পূর্ণ প্রো প্ল্যান নিন
             </h2>
-            <p className="text-sm sm:text-base text-[#554578] dark:text-[#B6ABD6] leading-relaxed">
+            <p className="text-sm sm:text-[15.5px] font-normal text-[#5E5080] dark:text-[#BFB5DC] leading-[1.7] max-w-[60ch]">
               কোনো কার্ড বা গোপন চার্জ নেই — গুগলে সাইন-ইন করে ফ্রি ট্রায়ালে প্রশ্ন ব্যাংক ও মডেল
               টেস্ট যাচাই করার পর মাত্র একবার বিকাশ বা নগদ পেমেন্টে ১ বছরের প্রো এক্সেস নিতে পারবেন।
             </p>
@@ -1112,8 +1140,13 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                     {toBnDigits(accessPolicy.trialDurationDays)} দিন ফ্রি ট্রায়াল
                   </span>
                 </div>
-                <div className="text-3xl font-bold font-mono-tabular text-[#1D1336] dark:text-[#F4F0FF]">
-                  ০ টাকা
+                <div className="flex items-baseline gap-1.5 leading-none">
+                  <span className="text-3xl font-bold font-mono-tabular tabular-nums text-[#1D1336] dark:text-[#F4F0FF]">
+                    ০
+                  </span>
+                  <span className="text-sm font-semibold text-[#5E5080] dark:text-[#ACA0CE]">
+                    টাকা
+                  </span>
                 </div>
                 <ul className="space-y-2.5 text-xs sm:text-sm text-[#4B3B6E] dark:text-[#C5BCE2]">
                   <li className="flex items-start gap-2">
@@ -1158,11 +1191,14 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                     {toBnDigits(accessPolicy.proDurationDays)} দিন আনলিমিটেড
                   </span>
                 </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl sm:text-4xl font-bold font-mono-tabular text-[#1D1336] dark:text-[#F4F0FF]">
-                    {toBnDigits(accessPolicy.proPriceBdt)} টাকা
+                <div className="flex items-baseline gap-1.5 leading-none">
+                  <span className="text-3xl sm:text-4xl font-bold font-mono-tabular tabular-nums text-[#1D1336] dark:text-[#F4F0FF]">
+                    {toBnDigits(accessPolicy.proPriceBdt)}
                   </span>
-                  <span className="text-xs text-[#554578] dark:text-[#B6ABD6]">
+                  <span className="text-sm font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+                    টাকা
+                  </span>
+                  <span className="text-xs font-normal text-[#5E5080] dark:text-[#ACA0CE] ml-1">
                     / এককালীন ({toBnDigits(accessPolicy.proDurationDays)} দিন)
                   </span>
                 </div>
@@ -1205,10 +1241,10 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
             ============================================================ */}
         <section id="faq" className="scroll-mt-24 space-y-8">
           <div className="max-w-2xl space-y-2.5">
-            <p className="text-xs font-semibold text-[#6D4ACF] dark:text-[#C4B5FD]">
+            <p className="text-xs font-medium tracking-[0.015em] text-[#6D4ACF] dark:text-[#C4B5FD] tabular-nums">
               ০৫. সাধারণ জিজ্ঞাসা (FAQ)
             </p>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D1336] dark:text-[#F4F0FF]">
+            <h2 className="text-[1.6rem] sm:text-[2rem] lg:text-[2.25rem] font-bold tracking-normal leading-[1.24] text-[#1D1336] dark:text-[#F8F5FF]">
               শিক্ষার্থী ও অভিভাবকদের সচরাচর জিজ্ঞাসিত প্রশ্ন
             </h2>
           </div>

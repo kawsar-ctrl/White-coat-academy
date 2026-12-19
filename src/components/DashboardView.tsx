@@ -562,7 +562,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </h1>
               <p className="text-sm sm:text-base text-[#554578] dark:text-[#B6ABD6] max-w-2xl leading-relaxed">
                 বাংলাদেশের একাদশ-দ্বাদশ শ্রেণির বিজ্ঞান এবং মেডিকেল ও ডেন্টাল ভর্তি পরীক্ষার পূর্ণাঙ্গ
-                সিলেবাসে {toBnDigits(totalQuestionBankCount.toLocaleString('en-US'))}+ প্রশ্নের র‍্যান্ডম অনুশীলন, বিভিন্ন সালের বোর্ড ও এডমিশন প্রশ্ন ব্যাংক,
+                সিলেবাসে {toBnDigits(totalQuestionBankCount.toLocaleString('en-IN'))}+ প্রশ্নের র‍্যান্ডম অনুশীলন, বিভিন্ন সালের বোর্ড ও এডমিশন প্রশ্ন ব্যাংক,
                 ১০০ নম্বরের মডেল টেস্ট এবং ইনফোগ্রাফ-ভিডিও লেকচার একই ড্যাশবোর্ডে।
               </p>
             </div>
@@ -961,7 +961,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <p className="text-xs text-[#554578] dark:text-[#B6ABD6]">
               দৈনিক <strong className="font-mono-tabular text-[#1D1336] dark:text-[#F4F0FF]">{toBnDigits(dailyGoal)}টি</strong> MCQ লক্ষ্য বজায় রাখলে পরীক্ষার আগে আরও{' '}
               <strong className="font-mono-tabular text-[#6D4ACF] dark:text-[#C4B5FD]">
-                {toBnDigits((daysUntilExam * dailyGoal).toLocaleString('en-US'))}টি
+                {toBnDigits((daysUntilExam * dailyGoal).toLocaleString('en-IN'))}টি
               </strong>{' '}
               প্রশ্ন অনুশীলন সম্পন্ন হবে।
             </p>
